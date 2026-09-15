@@ -17,6 +17,7 @@ class Student_details(models.Model):
     phone = models.CharField(max_length=15)
     course_id = models.ForeignKey(Course, on_delete=models.CASCADE)
     installment= models.IntegerField()
+    division = models.CharField(max_length=10, null=True, blank=True)
 
     def __str__(self):
         return self.name

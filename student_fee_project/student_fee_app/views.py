@@ -1,5 +1,7 @@
 
 
+from django.db.models.aggregates import Sum
+from django.forms import models
 from django.shortcuts import render
 from django.http import HttpResponse
 from .models import  Course,Student_details, Fee
@@ -8,7 +10,7 @@ from django. views.generic import ListView, DetailView
 
 
 def add(request):
-    return render(request, "add_student.html")
+    return render(request, "webapp.html")
 
 def addstudent(request):
 
@@ -19,7 +21,8 @@ def addstudent(request):
         course_id = request.POST['course_id']
         installment = request.POST['installment']
         course = Course.objects.get(course_id=course_id)
-        student = Student_details.objects.create(name=name, phone=phone, course_id=course, installment=installment)
+        division = request.POST.get('division')
+        student = Student_details.objects.create(name=name, phone=phone, course_id=course, installment=installment, division=division)
         Fee.objects.create(
             student_id=student,
             course_id=course,
@@ -37,8 +40,42 @@ def addstudent(request):
 
     return render(
         request,
-        "addstudent.html",
+        "webapp.html",
         {"courses": courses}
+    )
+def payment(request):
+    return render(request, "payment.html")
+def addfee(request):
+    if request.method == "POST":
+        student_id = request.POST['student_id']
+        course_id = request.POST['course_id']
+        total_fee = request.POST['total_fee']
+        payment_date = request.POST['payment_date']
+        status = request.POST['status']
+        amount = request.POST['amount']
+        balance = request.POST['balance']
+
+        student = Student_details.objects.get(student_id=student_id)
+        course = Course.objects.get(course_id=course_id)
+
+        Fee.objects.create(
+            student_id=student,
+            course_id=course,
+            total_fee=total_fee,
+            down_payment=0,  
+            payment_date=payment_date,
+            status=status,
+            amount=amount,
+            balance=balance
+        )
+
+    students = Student_details.objects.all()
+    courses = Course.objects.all()
+
+    return render(
+        request,
+        "addfee.html",
+        {"students": students, "courses": courses}
     )
 
 
@@ -77,20 +114,12 @@ class FeeListView(ListView):
         ).order_by("-payment_date")
 
 
-# -------------------------
-# DASHBOARD
-# -------------------------
-
-def dashboard(request):
-
-    total_students = Student_details.objects.count()
-    total_fees = Fee.objects.count()
-
-    return render(
-        request,
-        "dashboard.html",
-        {
-            "total_students": total_students,
-            "total_fees": total_fees
-        }
-    )
+def count(request):
+ total_students = Student_details.objects.count()
+ total_fees = Fee.objects.aggregate(total=Sum('course_id__course_fee'))['total'] or 0
+ pending_fees = Fee.objects.filter(status='Pending').aggregate(total=Sum('balance'))['total'] or 0
+ collected_fees = Fee.objects.filter(status='Paid').aggregate(total=Sum('amount'))['total'] or 0
+ return render(request, "webapp.html", {"total_students": total_students,
+                                         "total_fees": total_fees,
+                                           "pending_fees": pending_fees, 
+                                           "collected_fees": collected_fees})
