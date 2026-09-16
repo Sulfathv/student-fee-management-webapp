@@ -1,10 +1,37 @@
 from django.db import models
 
 # Create your models here.
-class Student(models.Model):
-    name= models.CharField(max_length=100)
-    age=models.IntegerField()
-    place=models.CharField(max_length=100)
+
+class Course(models.Model):
+    course_id = models.AutoField(primary_key=True)
+   
+    course_name = models.CharField(max_length=100)
+    duration = models.IntegerField()
+    course_fee = models.DecimalField(max_digits=10, decimal_places=2)
+
+    def __str__(self):
+        return self.course_name
+class Student_details(models.Model):
+    student_id = models.AutoField(primary_key=True)
+    name = models.CharField(max_length=100)
+    phone = models.CharField(max_length=15)
+    course_id = models.ForeignKey(Course, on_delete=models.CASCADE)
+    installment= models.IntegerField()
+    division = models.CharField(max_length=10, null=True, blank=True)
 
     def __str__(self):
         return self.name
+class Fee(models.Model):
+    fee_id = models.AutoField(primary_key=True)
+    student_id = models.ForeignKey(Student_details, on_delete=models.CASCADE)
+    course_id = models.ForeignKey(Course, on_delete=models.CASCADE)
+    total_fee = models.DecimalField(max_digits=10, decimal_places=2)
+    down_payment = models.DecimalField(max_digits=10, decimal_places=2)
+    payment_date = models.DateField(null=True, blank=True)
+    status = models.CharField(max_length=30)
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    balance = models.DecimalField(max_digits=10, decimal_places=2)
+
+    def __str__(self):
+        return str(self.fee_id)
+    

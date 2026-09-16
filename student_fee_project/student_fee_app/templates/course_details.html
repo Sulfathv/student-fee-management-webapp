@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+  
+<body>
+    <h1>Course Details</h1>
+    <p>Manage Course Information</p>
+    <table table_responsive-sm style=" border-collapse: collapse; width: 80%; border: 1px solid #160101; text-align: center;">
+       <tr>
+           <th>Course ID</th>
+           <th>Course Name</th>
+           <th>Course Fee</th>
+            <th>Duration</th>
+       </tr>
+       <tr>
+           {% for course in courses %}
+           <td>{{course.course_id}}</td>
+           <td>{{ course.course_name|upper }}</td>
+           <td>{{ course.course_fee }}</td>
+           <td>{{ course.duration }}</td>
+           </tr>
+           {% empty %}
+              <tr>
+                <td colspan="4">No courses found.</td></tr>
+              {% endfor %}
+           
+    </table>
+</body>
+</html>

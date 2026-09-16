@@ -20,7 +20,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-q-q_5#jm3-mgut#efx2^rc&jih4i3j6r8_y#5=z6i&zk$$_it-'
+SECRET_KEY = 'django-insecure-4y%_shryvngfn!_d6#%6kukbb%jefatf5m9x@k1m78lp_x7@)t'
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
@@ -77,10 +77,10 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.mysql',
         'NAME': 'student',
-        'USER':'root',
-        'PASSWORD':'karthikavp9846*45',
-        'HOST':'localhost',
-        'PORT':'3306',
+        'USER': 'root',
+        'PASSWORD': 'sulfanashi@1234#1234(){}',
+        'HOST': 'localhost',
+        'PORT': '3306',
     }
 }
 
@@ -120,10 +120,6 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
-
-STATICFILES_DIRS = [
-    BASE_DIR / "student_fee_app/static",
-]
 
 
 # Email

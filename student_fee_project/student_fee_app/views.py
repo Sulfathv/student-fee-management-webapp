@@ -1,17 +1,125 @@
+
+
+from django.db.models.aggregates import Sum
+from django.forms import models
 from django.shortcuts import render
+from django.http import HttpResponse
+from .models import  Course,Student_details, Fee
+from django .views import View
+from django. views.generic import ListView, DetailView
 
-# Create your views here.
-def one(req):
-    return render(req,'webapp.html')
 
-def home(req):
-    return render(req,"home.html")
-def student(req):
-    return render(req,"student.html")
-def course(req):
-    return render(req,"course.html")
-def fee(req):
-    return render(req,"fee.html")
+def add(request):
+    return render(request, "webapp.html")
 
-def form(req):
-    return render(req,"add_student.html")
+def addstudent(request):
+
+    if request.method == "POST":
+
+        name = request.POST['name']
+        phone = request.POST['phone']
+        course_id = request.POST['course_id']
+        installment = request.POST['installment']
+        course = Course.objects.get(course_id=course_id)
+        division = request.POST.get('division')
+        student = Student_details.objects.create(name=name, phone=phone, course_id=course, installment=installment, division=division)
+        Fee.objects.create(
+            student_id=student,
+            course_id=course,
+            total_fee=course.course_fee,
+            down_payment=0,
+            payment_date=None,
+            status="Pending",
+            amount=0,
+            balance=course.course_fee
+
+        )
+        student.save()
+
+    courses = Course.objects.all()
+
+    return render(
+        request,
+        "webapp.html",
+        {"courses": courses}
+    )
+def payment(request):
+    return render(request, "payment.html")
+def addfee(request):
+    if request.method == "POST":
+        student_id = request.POST['student_id']
+        course_id = request.POST['course_id']
+        total_fee = request.POST['total_fee']
+        payment_date = request.POST['payment_date']
+        status = request.POST['status']
+        amount = request.POST['amount']
+        balance = request.POST['balance']
+
+        student = Student_details.objects.get(student_id=student_id)
+        course = Course.objects.get(course_id=course_id)
+
+        Fee.objects.create(
+            student_id=student,
+            course_id=course,
+            total_fee=total_fee,
+            down_payment=0,  
+            payment_date=payment_date,
+            status=status,
+            amount=amount,
+            balance=balance
+        )
+
+    students = Student_details.objects.all()
+    courses = Course.objects.all()
+
+    return render(
+        request,
+        "addfee.html",
+        {"students": students, "courses": courses}
+    )
+
+
+
+class StudentListView(ListView):
+
+    model = Student_details
+    template_name = "student_details.html"
+    context_object_name = "students"
+
+    def get_queryset(self):
+        return Student_details.objects.select_related(
+            "course_id"
+        ).order_by("name")
+
+
+class CourseListView(ListView):
+
+    model = Course
+    template_name = "course_details.html"
+    context_object_name = "courses"
+
+    def get_queryset(self):
+        return Course.objects.all().order_by("course_name")
+    
+class FeeListView(ListView):
+
+    model = Fee
+    template_name = "fee_details.html"
+    context_object_name = "fees"
+
+    def get_queryset(self):
+        return Fee.objects.select_related(
+            "student_id",
+            "course_id"
+        ).order_by("-payment_date")
+
+
+def count(request):
+ total_students = Student_details.objects.count()
+ total_fees = Fee.objects.aggregate(total=Sum('course_id__course_fee'))['total'] or 0
+ pending_fees = Fee.objects.filter(status='Pending').aggregate(total=Sum('balance'))['total'] or 0
+ collected_fees = Fee.objects.filter(status='Paid').aggregate(total=Sum('amount'))['total'] or 0
+ return render(request, "webapp.html", {"total_students": total_students,
+                                         "total_fees": total_fees,
+                                           "pending_fees": pending_fees, 
+                                           "collected_fees": collected_fees})

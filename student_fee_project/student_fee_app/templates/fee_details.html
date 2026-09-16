@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+    <h1>Course Details</h1>
+    <p>Manage Course Information</p>
+    <table table_responsive-sm style=" border-collapse: collapse; width: 80%; border: 1px solid #160101; text-align: center;">
+        <tr>
+            <th>Fee ID</th>
+            <th>Student Name</th>
+            <th>Course Name</th>
+            <th>Total Fee</th>
+            <th>Down Payment</th>
+            <th>Payment Date</th>
+            <th>Status</th>
+            <th>Amount Paid</th>
+            <th>Balance</th>
+            </tr>
+            <tr>
+            {% for fee in fees %}
+                <td>{{ fee.fee_id }}</td>
+                <td>{{ fee.student_id.name|upper }}</td>
+                <td>{{ fee.course_id.course_name }}</td>
+                <td>{{ fee.total_fee }}</td>
+                <td>{{ fee.down_payment }}</td>
+                <td>{{ fee.payment_date }}</td>
+                <td>{{ fee.status }}</td>
+                <td>{{ fee.amount_paid }}</td>
+                <td>{{ fee.balance }}</td>
+            {% empty %}
+                <td colspan="9">No fees found.</td>
+            {% endfor %}
+            </tr>
+    </table>
+</body>
+</html>
