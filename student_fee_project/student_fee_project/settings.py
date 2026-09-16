@@ -78,7 +78,7 @@ DATABASES = {
         'ENGINE': 'django.db.backends.mysql',
         'NAME': 'student',
         'USER': 'root',
-        'PASSWORD': 'sulfanashi@1234#1234(){}',
+        'PASSWORD': 'karthikavp9846*45',
         'HOST': 'localhost',
         'PORT': '3306',
     }
