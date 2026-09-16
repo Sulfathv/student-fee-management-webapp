@@ -18,25 +18,29 @@ def addstudent(request):
 
         name = request.POST['name']
         phone = request.POST['phone']
-        course_id = request.POST['course_id']
         installment = request.POST['installment']
-        course = Course.objects.get(course_id=course_id)
         division = request.POST['division']
         course_name = request.POST['course_name']
         course_fee = request.POST['course_fee']
         duration = request.POST['duration']
         down_payment = request.POST['down_payment']
         payment_date = request.POST['payment_date']
-        student = Student_details.objects.create(name=name, phone=phone, course_id=course, installment=installment, division=division)
-        balance = course.course_fee - float(down_payment)
+        courses = Course.objects.create(
+                
+                course_name=course_name,
+                course_fee=course_fee,
+                duration=duration
+            )
+        student = Student_details.objects.create(name=name, phone=phone, course_id=courses, installment=installment, division=division)
+        balance = float(course_fee) - float(down_payment)
         if float(down_payment) >0:
             status = "Paid"
         else:
             status = "Pending"
         Fee.objects.create(
             student_id=student,
-            course_id=course,
-            total_fee=course.course_fee,
+            course_id=courses,
+            total_fee=courses.course_fee,
             down_payment=down_payment,
             payment_date=payment_date,
             status=status,
@@ -44,14 +48,9 @@ def addstudent(request):
             balance=balance
 
         )
-        
+          
 
-    courses = Course.objects.create(
-        
-        course_name=course_name,
-        course_fee=course_fee,
-        duration=duration
-    )
+    
 
     return render(
         request,
