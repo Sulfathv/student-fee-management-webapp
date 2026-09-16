@@ -6,54 +6,67 @@
     <title>Document</title>
 </head>
 <style>
-    form{
+    .f1{
         display: flex;
         flex-direction: column;
         gap: 10px;
-        border: 2px solid black;
-        width: 500px;
-        height: 700px;
-        margin-left: 600px;
-        margin-top: 100px;
+        border: 2px hidden black;
+        width: 600px;
+        height: 800px;
+        margin-left: 800px;
+        margin-top: 230px;
+        background-color:rgba(218, 219, 235, 0.377) ;
+        border-radius: 10px;
         
     }
 
     input{
         width: 290px;
-        margin-left: 70px;
+        margin-left: 150px;
+        border-radius: 7px;
+        border-style: hidden;
+        height: 30px;
     }
 
-    label{
-        margin-left: 70px;
+    .lab{
+        margin-left: 100px;
     }
 </style>
 <body>
-     <form action="" method="post">
+    <div>
+<form action="http://127.0.0.1:8000/add/" method="post" class="f1">
+ 
+    {% csrf_token %}
+      <h3 style="text-align: center; margin-top: 20px; font-family: Verdana, Geneva, Tahoma, sans-serif;">Add Details</h3>
 
-      <h2 style="text-align: center;">Add Details</h2>
-
-       <label for="">Name: </label>
+       <label for=""  class="lab">Name: </label>
         <input type="text" name="name" required>
-       <label for="">Phone Number:</label> 
+       <label for="" class="lab">Phone:</label> 
        <input type="text" name="Phone" id="" required>
-       <label for="">Course Name:</label>
-        <input type="text" name="cname" id="">
-        <label for="">Division</label>
-        <select name="" id="" style="width: 290px; margin-left: 70px;">
-        <option value="">ACC</option>
-        <option value="">Softwa</option>
+       <label for="" class="lab">Course Name:</label>
+        <input type="text" name="cname" id="" required>
+        <label for="" class="lab">Division</label>
+        <select name="" id="" style="width: 290px; margin-left: 150px; border-style: hidden; border-radius:7px ; height: 30px;">
+        <option value="">Acc</option>
+        <option value="">Software</option>
+        <option value="">Multi Media</option>
+        <option value="">CAD</option>
         </select>
-        <label for="">Duration: </label>
-       <input type="number" name="duration" id="">
-       <label for="">Total Fee</label>
-       <input type="number" name="" id="">
-       <label for="">Installments</label>
-       <input type="number" name="" id="">
-       <label for="">Downpayment</label>
-       <input type="number" name="" id="">
-       <label for="">Payment Date</label>
-       <input type="date" name="" id="">
+        <label for="" class="lab">Duration: </label>
+       <input type="number" name="duration" id="" required>
+       <label for="" class="lab">Total Fee:</label>
+       <input type="number" name="" id="" required>
+       <label for="" class="lab">Installment:</label>
+       <input type="number" name="" id="" required>
+       <label for="" class="lab">Downpayment:</label>
+       <input type="number" name="" id="" required>
+       <label for="" class="lab" >Payment Date:</label>
+       <input type="date" name="" id="" required>
+
+       <button style="width: 100px; margin-left: 400px; margin-top: 20px; border-style: hidden; border-radius: 15px; background-color: navy; color: white; padding: 7px;">Submit</button>
 
      </form>
+  </div>
+
 </body>
 </html>

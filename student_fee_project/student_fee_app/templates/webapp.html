@@ -9,31 +9,18 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
  
     <style>
-    .f1{
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-        border: 2px hidden black;
-        width: 600px;
-        height: 800px;
-        margin-left: 1500px;
-        margin-top: -230px;
-        background-color:rgba(218, 219, 235, 0.377) ;
-        border-radius: 10px;
+      .nav-link{
+        color: white;
+        background-color: #202040;
+        margin: 5px;
+      }
+
+      .nav-link.active{
         
-    }
-
-    input{
-        width: 290px;
-        margin-left: 150px;
-        border-radius: 7px;
-        border-style: hidden;
-    }
-
-    .lab{
-        margin-left: 100px;
-    }
-</style>
+        background-color: #0d6efd;
+       
+      }
+    </style>
 
   
   </head>
@@ -48,14 +35,14 @@
       <button class="btn btn-outline-primary" type="submit">Search</button>
     </form>
     
-    <!-- <button class="btn btn-outline-primary" style="width: 100px; height: 30px; text-align: center;"> 
-      <i class="fa-solid fa-plus"></i>
-      <a href="" style="text-decoration: none; color: black;">Add</a></button> -->
+    <button class="btn btn-outline-primary" style="width: 100px; height: 30px; text-align: center;" > 
+      
+      <a href="{% url 'addstudent' %}" style="text-decoration: none; color: black;"><i class="fa-solid fa-plus"></i>Add</a></button>
     
   </div>
 </nav>
 <nav class="nav flex-column">
-  <a href="{% url 'home' %}" class="nav-link active" aria-current="page" style="text-decoration: none; color: white; background-color: rgb(4, 4, 58); width: 300px;">Home</a><br>
+  <a href="{% url 'home' %}" class="nav-link {% if request.resolver_match.url_name == 'home' %} active {% endif %}" aria-current="page" style="text-decoration: none; color: white; background-color: rgb(4, 4, 58); width: 300px;">Home</a><br>
   <a href="{% url 'student_details' %}" class="nav-link" style="text-decoration: none; color: white; background-color: rgb(4, 4, 58); width: 300px;">Student Details</a><br>
   <a href="{% url 'course_details' %}" class="nav-link" style="text-decoration: none; color: white; background-color: rgb(4, 4, 58); width: 300px;">Course Details</a><br>
   <a href="{% url 'fee_details' %}" class="nav-link" style="text-decoration: none; color: white; background-color: rgb(4, 4, 58); width: 300px;">Fee management</a>
@@ -63,7 +50,7 @@
 </nav>
 {% block content %}
 {% endblock %}
-<section style="display: flex;">
+<!-- <section style="display: flex;">
 <div style="border: solid 1px white; width: 250px; height: 100px; margin-left: 400px; margin-top: -200px; background-color: rgb(23, 8, 77); border-radius: 7px;">
   <i class="fa-solid fa-people-group" style="color: white; height: 40px; padding-top: 15px; padding-left: 10px;"></i>
   <p style="font-size: 13px; color: white;">Total Students</p>
@@ -82,41 +69,9 @@
   <i class="fa-solid fa-coins fa-lg" style="color: rgb(237, 243, 239); height: 40px; padding-top: 15px; padding-left: 10px;"></i>
   <p style="font-size: 13px; color: white;">Pending Fees</p>
 </div>
-</section>
+</section> -->
 
-<div>
-<form action="" method="post" class="f1">
 
-      <h3 style="text-align: center; margin-top: 20px; font-family: Verdana, Geneva, Tahoma, sans-serif;">Add Details</h3>
-
-       <label for=""  class="lab">Name: </label>
-        <input type="text" name="name" required>
-       <label for="" class="lab">Phone:</label> 
-       <input type="text" name="Phone" id="" required>
-       <label for="" class="lab">Course Name:</label>
-        <input type="text" name="cname" id="" required>
-        <label for="" class="lab">Division</label>
-        <select name="" id="" style="width: 290px; margin-left: 150px; border-style: hidden; border-radius:7px ;">
-        <option value="">Acc</option>
-        <option value="">Software</option>
-        <option value="">Multi Media</option>
-        <option value="">CAD</option>
-        </select>
-        <label for="" class="lab">Duration: </label>
-       <input type="number" name="duration" id="" required>
-       <label for="" class="lab">Total Fee:</label>
-       <input type="number" name="" id="" required>
-       <label for="" class="lab">Installment:</label>
-       <input type="number" name="" id="" required>
-       <label for="" class="lab">Downpayment:</label>
-       <input type="number" name="" id="" required>
-       <label for="" class="lab" >Payment Date:</label>
-       <input type="date" name="" id="" required>
-
-       <button style="width: 100px; margin-left: 400px; margin-top: 20px; border-style: hidden; border-radius: 15px; background-color: navy; color: white; padding: 7px;">Submit</button>
-
-     </form>
-  </div>
 
 </body>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>

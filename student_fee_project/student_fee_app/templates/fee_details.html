@@ -1,11 +1,15 @@
-<!DOCTYPE html>
+<!-- <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Document</title>
 </head>
-<body>
+<body> -->
+
+    
+    {%extends 'webapp.html' %}
+    {% block content %}
     <h1>Course Details</h1>
     <p>Manage Course Information</p>
     <table table_responsive-sm style=" border-collapse: collapse; width: 80%; border: 1px solid #160101; text-align: center;">
@@ -36,5 +40,6 @@
             {% endfor %}
             </tr>
     </table>
-</body>
-</html>
+    {% endblock %}
+<!-- </body> -->
+<!-- </html> -->

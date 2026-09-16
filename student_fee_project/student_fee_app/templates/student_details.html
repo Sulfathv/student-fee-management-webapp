@@ -1,4 +1,6 @@
-<!DOCTYPE html>
+
+
+<!-- <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -6,8 +8,12 @@
     <title>Document</title>
      
 
-</head>
-<body style="background-color: #f0f0f0; font-family: Arial, sans-serif; padding: 20px;">
+</head> -->
+
+<!-- <body style="background-color: #f0f0f0; font-family: Arial, sans-serif; padding: 20px;"> -->
+    {%extends 'webapp.html' %}
+    {% block content %}
+    
     <h1>Student Details</h1>
     <p>Manage Student Information</p>
   
@@ -18,7 +24,9 @@
                 <th>Name</th>
                 <th>Phone</th>
                 <th>Course</th>
+                <th>Division</th>
                 <th>Installment</th>
+                
             </tr>
         </thead>
         <tbody>
@@ -28,14 +36,18 @@
                 <td>{{ student.name|upper }}</td>
                 <td>{{ student.phone }}</td>
                 <td>{{ student.course_id.course_name }}</td>
+                <td>{{ student.division }}</td>
                 <td>{{ student.installment }}</td>
             </tr>
             {% empty %}
             <tr>
-                <td colspan="5">No students found.</td>
+                <td colspan="6">No students found.</td>
             </tr>
             {% endfor %}
+           
+            
         </tbody>
     </table>
-</body>
-</html>
+    {% endblock %}
+<!-- </body> -->
+<!-- </html> -->

@@ -12,6 +12,9 @@ from django. views.generic import ListView, DetailView
 def add(request):
     return render(request, "webapp.html")
 
+def home(request):
+    return render(request, "home.html")
+
 def addstudent(request):
 
     if request.method == "POST":
@@ -40,7 +43,7 @@ def addstudent(request):
 
     return render(
         request,
-        "webapp.html",
+        "add_student.html",
         {"courses": courses}
     )
 def payment(request):
