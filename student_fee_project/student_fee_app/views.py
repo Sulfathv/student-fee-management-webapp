@@ -10,7 +10,7 @@ from django. views.generic import ListView, DetailView
 
 
 def add(request):
-    return render(request, "webapp.html")
+    return render(request, "add_student.html")
 
 def addstudent(request):
 
@@ -21,26 +21,41 @@ def addstudent(request):
         course_id = request.POST['course_id']
         installment = request.POST['installment']
         course = Course.objects.get(course_id=course_id)
-        division = request.POST.get('division')
+        division = request.POST['division']
+        course_name = request.POST['course_name']
+        course_fee = request.POST['course_fee']
+        duration = request.POST['duration']
+        down_payment = request.POST['down_payment']
+        payment_date = request.POST['payment_date']
         student = Student_details.objects.create(name=name, phone=phone, course_id=course, installment=installment, division=division)
+        balance = course.course_fee - float(down_payment)
+        if float(down_payment) >0:
+            status = "Paid"
+        else:
+            status = "Pending"
         Fee.objects.create(
             student_id=student,
             course_id=course,
             total_fee=course.course_fee,
-            down_payment=0,
-            payment_date=None,
-            status="Pending",
-            amount=0,
-            balance=course.course_fee
+            down_payment=down_payment,
+            payment_date=payment_date,
+            status=status,
+            amount=down_payment,
+            balance=balance
 
         )
-        student.save()
+        
 
-    courses = Course.objects.all()
+    courses = Course.objects.create(
+        
+        course_name=course_name,
+        course_fee=course_fee,
+        duration=duration
+    )
 
     return render(
         request,
-        "webapp.html",
+        "add_student.html",
         {"courses": courses}
     )
 def payment(request):

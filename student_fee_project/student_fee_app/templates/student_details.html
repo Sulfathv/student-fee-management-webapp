@@ -7,17 +7,18 @@
      
 
 </head>
-<body style="background-color: #f0f0f0; font-family: Arial, sans-serif; padding: 20px;">
+<body style="background-color: #f0f0f0; font-family: Arial, sans-serif; padding: 20px; margin-left: 60px;">
     <h1>Student Details</h1>
     <p>Manage Student Information</p>
   
-    <table table_responsive-sm style="border-collapse: collapse; width: 80%; border: 1px solid #160101; text-align: center;">
+    <table table_responsive-sm style="border-collapse: collapse; width: 80%; border: 1px solid #160101; text-align: center; background-color: #d4d7e6;" >
         <thead>
             <tr>
                 <th>Student ID</th>
                 <th>Name</th>
                 <th>Phone</th>
                 <th>Course</th>
+                <th>Division</th>
                 <th>Installment</th>
             </tr>
         </thead>
@@ -28,6 +29,7 @@
                 <td>{{ student.name|upper }}</td>
                 <td>{{ student.phone }}</td>
                 <td>{{ student.course_id.course_name }}</td>
+                <td>{{ student.division }}</td>
                 <td>{{ student.installment }}</td>
             </tr>
             {% empty %}
