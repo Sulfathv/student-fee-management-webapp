@@ -12,5 +12,5 @@ urlpatterns = [
     path('fees', views.FeeListView.as_view(), name='fee_details'),
     path('count', views.count, name='count'),  
     path('addfee', views.addfee, name='addfee'),
-    path('addfee2', views.payment, name='addfee2'), 
+    path('addfee2/', views.payment, name='addfee2'), 
 ]

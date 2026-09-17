@@ -61,7 +61,7 @@ def addstudent(request):
         {"courses": courses}
     )
 def payment(request):
-    return render(request, "payment.html")
+    return render(request, "payment_form.html")
 def addfee(request):
     if request.method == "POST":
         student_id = request.POST['student_id']
@@ -86,14 +86,17 @@ def addfee(request):
             balance=balance
         )
 
+
     students = Student_details.objects.all()
     courses = Course.objects.all()
+    return redirect('fee_details')  # Redirect to the fee details page after submission
 
     return render(
         request,
-        "addfee.html",
+        "fee_details.html",
         {"students": students, "courses": courses}
     )
+
 
 
 

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+    <div>
+        <form action="http://127.0.0.1:8000/addfee2/" method="post">
+            {% csrf_token %}
+            <div class="form-group">
+                <label for="student_id">Student Name:</label>
+                <input type="text" class="form-control" id="student_id" name="student_id">
+            </div>
+            <!-- <div class="form-group">
+                <label for="course_id">Course Name:</label>
+                <input type="text" class="form-control" id="course_id" name="course_id">
+            </div> -->
+            <div class="form-group">
+                <label for="payment_date">Payment Date:</label>
+                <input type="date" class="form-control" id="payment_date" name="payment_date">
+            </div>
+            <div class="form-group">
+                <label for="amount">Amount:</label>
+                <input type="number" class="form-control" id="amount" name="amount">
+            </div>
+          
+            <button type="submit" class="btn btn-primary">Add Payment</button>
+        </form>
+    </div>
+</body>
+</html>
