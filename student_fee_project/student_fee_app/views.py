@@ -86,14 +86,17 @@ def addfee(request):
             balance=balance
         )
 
+        return redirect('fee_details.html')  # Redirect to the fee details page after submission
+
 
     students = Student_details.objects.all()
     courses = Course.objects.all()
-    return redirect('fee_details')  # Redirect to the fee details page after submission
+   
+
 
     return render(
         request,
-        "fee_details.html",
+        "payment_form.html",
         {"students": students, "courses": courses}
     )
 
