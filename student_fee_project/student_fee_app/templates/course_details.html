@@ -21,6 +21,7 @@
     <table class="table table-striped" style=" border-collapse: collapse; width: 70%; border: 1px solid #160101; text-align: center;  background-color: #f9f9fa; margin-left: 350px; margin-top: 20px;" >
        <tr>
            <th>Course ID</th>
+           <th>student name</th>
            <th>Course Name</th>
            <th>Course Fee</th>
             <th>Duration</th>
@@ -28,6 +29,13 @@
        <tr>
            {% for course in courses %}
            <td>{{course.course_id}}</td>
+             <td>
+                {% for student in course.student_details_set.all %}
+                    {{ student.name|upper }}{% if not forloop.last %}, {% endif %}
+                {% empty %}
+                    No Student
+                {% endfor %}
+            </td>
            <td>{{ course.course_name|upper }}</td>
            <td>{{ course.course_fee }}</td>
            <td>{{ course.duration }}</td>

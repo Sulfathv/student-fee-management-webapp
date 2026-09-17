@@ -119,7 +119,9 @@ class CourseListView(ListView):
     context_object_name = "courses"
 
     def get_queryset(self):
-        return Course.objects.all().order_by("course_id")
+        return Course.objects.prefetch_related(
+            "student_details_set"
+        ).order_by("course_id",)
     
 class FeeListView(ListView):
 
@@ -135,11 +137,22 @@ class FeeListView(ListView):
 
 
 def count(request):
+ 
+ 
  total_students = Student_details.objects.count()
- total_fees = Fee.objects.aggregate(total=Sum('course_id__course_fee'))['total'] or 0
- pending_fees = Fee.objects.filter(status='Pending').aggregate(total=Sum('balance'))['total'] or 0
- collected_fees = Fee.objects.filter(status='Paid').aggregate(total=Sum('amount'))['total'] or 0
- return render(request, "webapp.html", {"total_students": total_students,
+ total_fees = Fee.objects.aggregate(total=Sum('total_fee'))['total'] or 0
+ pending_fees = Fee.objects.aggregate(total=Sum('balance'))['total'] or 0
+#  collected_fees = Fee.objects.filter(status='Paid').aggregate(total=Sum('amount'))['total'] or 0
+ collected_fees = Fee.objects.aggregate(
+        total=Sum('amount')
+    )['total'] or 0
+ print("Total Students:", total_students)
+ print("Total Fees:", total_fees)   
+ print("Pending Fees:", pending_fees)
+ print("Collected Fees:", collected_fees)
+ print("DATA:", total_students, total_fees, pending_fees, collected_fees)
+
+ return render(request, "home.html", {"total_students": total_students,
                                          "total_fees": total_fees,
                                            "pending_fees": pending_fees, 
                                            "collected_fees": collected_fees})
