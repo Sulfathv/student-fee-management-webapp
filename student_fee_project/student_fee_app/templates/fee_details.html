@@ -1,18 +1,15 @@
-<!-- <!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
-</head>
-<body> -->
+
 
     
     {%extends 'webapp.html' %}
     {% block content %}
-    <h1>Course Details</h1>
-    <p>Manage Course Information</p>
-    <table table_responsive-sm style=" border-collapse: collapse; width: 80%; border: 1px solid #160101; text-align: center;">
+  
+
+
+    <h1>Fee Details</h1>
+    <p>Manage Fee Information</p>
+    <table table_responsive-sm style=" border-collapse: collapse; width: 80%; border: 1px solid #160101; text-align: center;  background-color: #d4d7e6; ">
+
         <tr>
             <th>Fee ID</th>
             <th>Student Name</th>
@@ -33,13 +30,13 @@
                 <td>{{ fee.down_payment }}</td>
                 <td>{{ fee.payment_date }}</td>
                 <td>{{ fee.status }}</td>
-                <td>{{ fee.amount_paid }}</td>
+                <td>{{ fee.amount }}</td>
                 <td>{{ fee.balance }}</td>
+            </tr>
+            <tr>
             {% empty %}
                 <td colspan="9">No fees found.</td>
             {% endfor %}
             </tr>
     </table>
     {% endblock %}
-<!-- </body> -->
-<!-- </html> -->

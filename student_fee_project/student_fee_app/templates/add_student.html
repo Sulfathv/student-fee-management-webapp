@@ -34,7 +34,7 @@
 </style>
 <body>
     <div>
-<form action="http://127.0.0.1:8000/add/" method="post" class="f1">
+<form action="http://127.0.0.1:8000/addstudent/" method="post" class="f1">
  
     {% csrf_token %}
       <h3 style="text-align: center; margin-top: 20px; font-family: Verdana, Geneva, Tahoma, sans-serif;">Add Details</h3>
@@ -42,11 +42,11 @@
        <label for=""  class="lab">Name: </label>
         <input type="text" name="name" required>
        <label for="" class="lab">Phone:</label> 
-       <input type="text" name="Phone" id="" required>
+       <input type="text" name="phone" id="" required>
        <label for="" class="lab">Course Name:</label>
-        <input type="text" name="cname" id="" required>
+        <input type="text" name="course_name" id="" required>
         <label for="" class="lab">Division</label>
-        <select name="" id="" style="width: 290px; margin-left: 150px; border-style: hidden; border-radius:7px ; height: 30px;">
+        <select name="division" id="division" style="width: 290px; margin-left: 150px; border-style: hidden; border-radius:7px ; height: 30px;">
         <option value="">Acc</option>
         <option value="">Software</option>
         <option value="">Multi Media</option>
@@ -54,14 +54,14 @@
         </select>
         <label for="" class="lab">Duration: </label>
        <input type="number" name="duration" id="" required>
-       <label for="" class="lab">Total Fee:</label>
-       <input type="number" name="" id="" required>
+       <label for="" class="lab">Course Fee:</label>
+       <input type="number" name="course_fee" id="" required>
        <label for="" class="lab">Installment:</label>
-       <input type="number" name="" id="" required>
+       <input type="number" name="installment" id="" required>
        <label for="" class="lab">Downpayment:</label>
-       <input type="number" name="" id="" required>
+       <input type="number" name="down_payment" id="" required>
        <label for="" class="lab" >Payment Date:</label>
-       <input type="date" name="" id="" required>
+       <input type="date" name="payment_date" id="" required>
 
        <button style="width: 100px; margin-left: 400px; margin-top: 20px; border-style: hidden; border-radius: 15px; background-color: navy; color: white; padding: 7px;">Submit</button>
 
