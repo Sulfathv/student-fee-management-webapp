@@ -24,6 +24,7 @@
            <th>student name</th>
            <th>Course Name</th>
            <th>Course Fee</th>
+           <th>Down Payment</th>
             <th>Duration</th>
        </tr>
        <tr>
@@ -38,6 +39,7 @@
             </td>
            <td>{{ course.course_name|upper }}</td>
            <td>{{ course.course_fee }}</td>
+           <td>{{ course.down_payment }}</td>
            <td>{{ course.duration }}</td>
            </tr>
            {% empty %}
