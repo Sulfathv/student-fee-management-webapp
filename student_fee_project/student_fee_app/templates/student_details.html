@@ -26,25 +26,33 @@
 
     </div>
     <section style="display: flex;">
-     <form class="d-flex" role="search">
-      <input class="form-control me-2" type="search" placeholder="Search by Name or ID" aria-label="Search" style="width: 300px; margin-left: 350px; margin-top: 20px;"/>
-      <button class="btn btn-outline-primary" type="submit" style="height: 40px; margin-top: 20px;">Search</button>
-    </form>
+     <form class="d-flex" role="search" method="GET" action="{% url 'student_details' %}" style="width: 500px; margin-left: 350px; margin-top: 20px;">
+    <input class="form-control me-2"
+           type="search"
+           name="q"
+           id="searchInput"
+           placeholder="Search name, phone, course, division"
+           value="{{ query }}">
+
+    <button class="btn btn-outline-primary" type="submit">
+        Search
+    </button>
+   
 
      <div class="col-md-2">
-        <select class="form-select" aria-label="Default select example" style="width: 200px; margin-left: 350px; margin-top: 20px;">
+        <select class="form-select" aria-label="Default select example" style="width: 200px; margin-left: 350px; margin-top: 20px;" name="division" id="division" onchange="this.form.submit()">
             <option selected>Filter by division</option>
-            <option value="1">Acc</option>
-            <option value="2">Software</option>
-            <option value="3">Multi Media</option>
-            <option value="4">CAD</option>
+            <option value="A" {% if request.GET.division == "A" %}selected{% endif %}>Acc</option>
+            <option value="B" {% if request.GET.division == "B" %}selected{% endif %}>Software</option>
+            <option value="C" {% if request.GET.division == "C" %}selected{% endif %}>Multi Media</option>
+            <option value="D" {% if request.GET.division == "D" %}selected{% endif %}>CAD</option>
         </select>
     </div>
 
    
     </section>
 
-    <table class="table table-striped"  style="border-collapse: collapse; width: 70%; border: 1px solid #160101; text-align: center; background-color: #f6f6f7; margin-left: 350px; margin-top: 20px;" >
+    <table class="table table-striped" id="studentTable" style="border-collapse: collapse; width: 70%; border: 1px solid #160101; text-align: center; background-color: #f6f6f7; margin-left: 350px; margin-top: 20px;" >
         <thead>
             <tr>
                 <th>Student ID</th>
@@ -74,6 +82,26 @@
            
             
         </tbody>
+
+        <script>
+            document.getElementById("searchInput").addEventListener("keyup",function(){
+                let searchText = this.value.toLowerCase();
+    let rows = document.querySelectorAll("#studentTable tbody tr");
+
+    rows.forEach(function(row) {
+
+        let rowText = row.textContent.toLowerCase();
+
+        if (rowText.includes(searchText)) {
+            row.style.display = "";
+        } else {
+            row.style.display = "none";
+        }
+
+    });
+});
+            
+        </script>
     </table>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
     {% endblock %}

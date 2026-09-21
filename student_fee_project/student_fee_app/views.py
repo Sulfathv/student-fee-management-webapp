@@ -7,6 +7,7 @@ from django.http import HttpResponse
 from .models import  Course,Student_details, Fee
 from django .views import View
 from django. views.generic import ListView, DetailView
+from django.db.models import Q
 
 
 def add(request):
@@ -86,7 +87,7 @@ def addfee(request):
             balance=balance
         )
 
-        return redirect('fee_details.html')  # Redirect to the fee details page after submission
+        return redirect('fee_details')  # Redirect to the fee details page after submission
 
 
     students = Student_details.objects.all()
@@ -109,10 +110,36 @@ class StudentListView(ListView):
     template_name = "student_details.html"
     context_object_name = "students"
 
+    # def get_queryset(self):
+    #     return Student_details.objects.select_related(
+    #         "course_id"
+    #     ).order_by("student_id")
+
     def get_queryset(self):
-        return Student_details.objects.select_related(
+        query = self.request.GET.get("q", "").strip()
+        division = self.request.GET.get("division", "").strip()
+
+        students = Student_details.objects.select_related(
             "course_id"
-        ).order_by("student_id")
+        )
+
+        if query:
+            students = students.filter(
+                name__icontains=query
+            ) | students.filter(
+                phone__icontains=query
+            ) | students.filter(
+                course_id__course_name__icontains=query
+            ) | students.filter(
+                division__icontains=query
+            )
+
+        if division:
+            students= students.filter(
+                division=division
+            )
+
+        return students.order_by("student_id")
 
 
 class CourseListView(ListView):
@@ -121,8 +148,24 @@ class CourseListView(ListView):
     template_name = "course_details.html"
     context_object_name = "courses"
 
+    # def get_queryset(self):
+    #     return Course.objects.all().order_by("course_id")
+
     def get_queryset(self):
-        return Course.objects.all().order_by("course_id")
+        query = self.request.GET.get("q", "").strip()
+
+        courses = Course.objects.all()
+
+        if query:
+            courses = courses.filter(
+                course_name__icontains=query
+            ) | courses.filter(
+                duration__icontains=query
+            ) | courses.filter(
+                course_fee__icontains=query
+            )
+
+        return courses.order_by("course_id")
     
 class FeeListView(ListView):
 
@@ -130,11 +173,50 @@ class FeeListView(ListView):
     template_name = "fee_details.html"
     context_object_name = "fees"
 
+    # def get_queryset(self):
+    #     return Fee.objects.select_related(
+    #         "student_id",
+    #         "course_id"
+    #     ).order_by("fee_id")
+
     def get_queryset(self):
-        return Fee.objects.select_related(
+        query = self.request.GET.get("q", "").strip()
+        status = self.request.GET.get("status", "").strip()
+
+        fees = Fee.objects.select_related(
             "student_id",
             "course_id"
-        ).order_by("fee_id")
+        )
+
+        if query:
+            month_numbers = {
+                "january": 1,
+                "february": 2,
+                "march": 3,
+                "april": 4,
+                "may": 5,
+                "june": 6,
+                "july": 7,
+                "august": 8,
+                "september": 9,
+                "october": 10,
+                "november": 11,
+                "december": 12,
+            }
+
+            month = month_numbers.get(query.lower())
+
+            if month:
+                fees = fees.filter(payment_date__month=month)
+            else:
+                fees = fees.filter(
+                    student_id__name__icontains=query
+                )
+
+        if status:
+            fees = fees.filter(status=status)
+
+        return fees.order_by("fee_id")
 
 
 def count(request):
@@ -146,3 +228,20 @@ def count(request):
                                          "total_fees": total_fees,
                                            "pending_fees": pending_fees, 
                                            "collected_fees": collected_fees})
+
+def student_details(request):
+    query = request.GET.get('q', '').strip()
+
+    if query:
+        students = Student_details.objects.filter(
+            name__icontains=query
+        ) | Student_details.objects.filter(
+            phone__icontains=query
+        )
+    else:
+        students = Student_details.objects.all()
+
+    return render(request, 'student_details.html', {
+        'students': students,
+        'query': query
+    })

@@ -1,23 +1,29 @@
 {% extends "webapp.html" %}
 {% block content %}
-<section style="display: flex;">
+<section style="display: flex;" >
+
 <div style="border: solid 1px white; width: 250px; height: 100px; margin-left: 400px; margin-top: -200px; background-color: rgb(23, 8, 77); border-radius: 7px;">
   <i class="fa-solid fa-people-group" style="color: white; height: 40px; padding-top: 15px; padding-left: 10px;"></i>
-  <p style="font-size: 13px; color: white;">Total Students</p>
+  <p style="font-size: 18px; color: white; margin-top: -28px; margin-left: 50px;">Total Students</p>
+  <p style="font-size: 19px; color: white; margin-left: 50px; margin-top: -15px;">{{ total_students }}</p>
 </div>
 <div style="border: solid 1px white; width: 250px; height: 100px; margin-left: 200px; margin-top: -200px; background-color: rgb(23, 8, 77); border-radius: 7px;">
   <i class="fa-solid fa-indian-rupee-sign" style="color: white; height: 40px; padding-top: 15px; padding-left: 10px;"></i>
-  <p style="font-size: 13px; color: white;">Total Fees</p>
+  <p style="font-size: 18px; color: white; margin-top: -28px; margin-left: 50px;">Total Fees</p>
+  <p style="font-size: 19px; color: white; margin-left: 50px; margin-top: -15px;">{{ total_fees }}</p>
 </div>
 </section>
 <section>
 <div style="border: solid 1px white; width: 250px; height: 100px; margin-left: 400px; margin-top: -50px; background-color: rgb(23, 8, 77); border-radius: 7px;">
   <i class="fa-solid fa-indian-rupee-sign" style="color: white; height: 40px; padding-top: 15px; padding-left: 10px;"></i>
-  <p style="font-size: 13px; color: white;">collected Fees</p>
+  <p style="font-size: 13px; color: white; margin-top: -28px; margin-left: 50px;">collected Fees</p>
+  <p style="font-size: 18px; color: white; margin-left: 50px; margin-top: -15px;">{{ collected_fees }}</p>
 </div>
 <div style="border: solid 1px white; width: 250px; height: 100px; margin-left: 850px; margin-top: -100px; background-color: rgb(23, 8, 77); border-radius: 7px;">
-  <i class="fa-solid fa-coins fa-lg" style="color: rgb(237, 243, 239); height: 40px; padding-top: 15px; padding-left: 10px;"></i>
-  <p style="font-size: 13px; color: white;">Pending Fees</p>
+  <i class="fa-solid fa-coins fa-lg" style="color: rgb(237, 243, 239); height: 40px; padding-top: 25px; padding-left: 10px;"></i>
+  <p style="font-size: 18px; color: white;margin-top: -28px; margin-left: 50px;">Pending Fees</p>
+  <p style="font-size: 19px; color: white; margin-left: 50px; margin-top: -15px;">{{ pending_fees }}</p>
 </div>
 </section>
+
 {% endblock %}

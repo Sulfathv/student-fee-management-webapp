@@ -11,10 +11,30 @@
     <h1>Fee Details</h1>
     <p>Manage Fee Information</p>
 
+    <section style="display: flex;">
+    <form action="{% url 'fee_details' %}" method="GET" style="width: 500px; margin-left: 10px; margin-top: 20px;">
+        <div class="input-group">
+            <input type="text" class="form-control" name="q" placeholder="Search student or month..." value="{{ request.GET.q|default:'' }}">
+            <button class="btn btn-outline-primary" type="submit">Search</button>
+        </div>
+    
+    <div class="col-md-2">
+        <select class="form-select" aria-label="Default select example" style="width: 200px; margin-left: 650px; margin-top: -39px;" name="status" id="status" onchange="this.form.submit()">
+            <option selected>Filter by status</option>
+            <option value="Paid" {% if request.GET.status == "Paid" %}selected{% endif %}>Paid</option>
+            <option value="Pending" {% if request.GET.status == "Pending" %}selected{% endif %}>Pending</option>
+            <option value="closed" {% if request.GET.status == "closed" %}selected{% endif %}>Closed</option>
+        </select>
+
     </div>
 
-    <button class="btn" type="button" style="margin-left: 350px; margin-top: 20px; background-color: rgb(5, 5, 78); color: white;">
+    
+
+    <button class="btn" type="button" style="margin-left: 1250px; margin-top: -50px; background-color: rgb(5, 5, 78); color: white; width: 180px; height: 30px; border-radius: 5px; padding-top: 5px">
         <a href="{% url 'addfee2' %}" style="color: white; text-decoration: none;">Add Payment</a></button>
+
+    </section>
+</div>
     <table class="table table-striped" style=" border-collapse: collapse; width: 70%; border: 1px solid #160101; text-align: center;  background-color: #f9f9fa; margin-left: 350px; margin-top: 20px;" >
 
         <tr>
