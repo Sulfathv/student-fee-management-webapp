@@ -7,11 +7,19 @@
 </head>
 <body>
     <div>
+<<<<<<< HEAD
         <form action="{% url 'addfee2' %}" method="post">
+=======
+        <form action="{% url 'addfee' %}" method="post">
+>>>>>>> 0f4990c3354229486125005a9f33265b34e6b62f
             {% csrf_token %}
             <div class="form-group">
                 <label for="student_id">Student Name:</label>
-                <input type="text" class="form-control" id="student_id" name="student_id">
+                <select class="form-control" id="student_id" name="student_id">
+                    {% for student in students %}
+                        <option value="{{ student.student_id }}">{{ student.name }}</option>
+                    {% endfor %}
+                </select>
             </div>
             <!-- <div class="form-group">
                 <label for="course_id">Course Name:</label>

@@ -28,6 +28,7 @@
 
     </div>
 
+<<<<<<< HEAD
     
 
     <button class="btn" type="button" style="margin-left: 1250px; margin-top: -50px; background-color: rgb(5, 5, 78); color: white; width: 180px; height: 30px; border-radius: 5px; padding-top: 5px">
@@ -35,6 +36,10 @@
 
     </section>
 </div>
+=======
+    <button class="btn" type="button" style="margin-left: 350px; margin-top: 20px; background-color: rgb(5, 5, 78); color: white;">
+        <a href="{% url 'payment_form' %}" style="color: white; text-decoration: none;">Add Payment</a></button>
+>>>>>>> 0f4990c3354229486125005a9f33265b34e6b62f
     <table class="table table-striped" style=" border-collapse: collapse; width: 70%; border: 1px solid #160101; text-align: center;  background-color: #f9f9fa; margin-left: 350px; margin-top: 20px;" >
 
         <tr>
@@ -42,7 +47,6 @@
             <th>Student Name</th>
             <th>Course Name</th>
             <th>Total Fee</th>
-            <th>Down Payment</th>
             <th>Payment Date</th>
             <th>Status</th>
             <th>Amount Paid</th>
@@ -51,10 +55,9 @@
             <tr>
             {% for fee in fees %}
                 <td>{{ fee.fee_id }}</td>
-                <td>{{ fee.student_id.name|upper }}</td>
+                <td><a href="{% url 'payment_details' fee.student_id.student_id %}" style=" text-decoration:none; color:#160101">{{ fee.student_id.name }}</a></td>
                 <td>{{ fee.course_id.course_name }}</td>
                 <td>{{ fee.total_fee }}</td>
-                <td>{{ fee.down_payment }}</td>
                 <td>{{ fee.payment_date }}</td>
                 <td>{{ fee.status }}</td>
                 <td>{{ fee.amount }}</td>
