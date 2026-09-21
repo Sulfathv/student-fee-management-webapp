@@ -1,15 +1,30 @@
 
-
+from django.contrib.auth import authenticate, login, logout
 from decimal import Decimal
-
 from django.db.models.aggregates import Sum
 from django.forms import models
 from django.shortcuts import redirect, render,get_object_or_404
 from django.http import HttpResponse
-from .models import  Course, Payment,Student_details, Fee,Payment
+from .models import  Course, Payment,Student_details, Fee
 from django .views import View
 from django. views.generic import ListView, DetailView
 
+def login_view(request):
+    if request.method == 'POST':
+        username = request.POST['username']
+        password = request.POST['password']
+        user = authenticate(request, username=username, password=password)
+        if user is not None:
+            login(request, user)
+            return redirect('home')  # Redirect to the home page after successful login
+        else:
+            error_message = 'Invalid username or password.'
+            return render(request, 'login.html', {'error_message': error_message})
+    else:
+        return render(request, 'login.html')
+def logout_view(request):
+    logout(request)
+    return redirect('login')  # Redirect to the login page after logout
 
 def add(request):
     return render(request, "add_student.html")
