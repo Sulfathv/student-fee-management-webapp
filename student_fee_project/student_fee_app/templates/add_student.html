@@ -10,12 +10,12 @@
         display: flex;
         flex-direction: column;
         gap: 10px;
-        border: 2px hidden black;
+        border: 1px solid black;
         width: 600px;
-        height: 800px;
+        height: 890px;
         margin-left: 800px;
         margin-top: 230px;
-        background-color:rgba(218, 219, 235, 0.377) ;
+        background-color:rgba(244, 245, 248, 0.377) ;
         border-radius: 10px;
         
     }
@@ -24,13 +24,13 @@
         width: 290px;
         margin-left: 150px;
         border-radius: 7px;
-        border-style: hidden;
+        border: 1px solid black;
         height: 30px;
     }
 
     .lab{
         margin-left: 100px;
-    }
+    } 
 </style>
 <body>
     <div>
@@ -42,17 +42,16 @@
        <label for=""  class="lab">Name: </label>
         <input type="text" name="name" required>
        <label for="" class="lab">Phone:</label> 
-       <input type="text" name="phone" id="" required>
+       <input type="text" name="phone" id="" required> <br>
        <label for="" class="lab">Course Name:</label>
         <input type="text" name="course_name" id="" required>
-        <label for="" class="lab">Division</label>
-        <select name="division" id="division" style="width: 290px; margin-left: 150px; border-style: hidden; border-radius:7px ; height: 30px;">
-            <option value="">Select Division</option>
-            <option value="Acc">Acc</option>
-            <option value="Software">Software</option>
-            <option value="Multi Media">Multi Media</option>
-            <option value="CAD">CAD</option>
-        </select>
+        <label for="" class="lab">Division</label> <br>
+        <select name="division" id="division" style="width: 290px; margin-left: 150px; border: 1px solid black; border-radius:7px ; height: 30px;">
+        <option value="">Acc</option>
+        <option value="">Software</option>
+        <option value="">Multi Media</option>
+        <option value="">CAD</option>
+        </select> <br>
         <label for="" class="lab">Duration: </label>
        <input type="number" name="duration" id="" required>
        <label for="" class="lab">Course Fee:</label>
