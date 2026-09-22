@@ -27,12 +27,22 @@ def login_view(request):
 def logout_view(request):
     logout(request)
     return redirect('login')  # Redirect to the login page after logout
+def home(request):
+    total_students = Student_details.objects.count()
+    total_fees = Fee.objects.aggregate(total=Sum('course_id__course_fee'))['total'] or 0
+    pending_fees = Fee.objects.filter(status='Pending').aggregate(total=Sum('balance'))['total'] or 0
+    collected_fees = Fee.objects.filter(status='Paid').aggregate(total=Sum('amount'))['total'] or 0
+    return render(request, "home.html", {"total_students": total_students,
+                                             "total_fees": total_fees,
+                                               "pending_fees": pending_fees, 
+                                               "collected_fees": collected_fees})
+    
+   
+
 
 def add(request):
     return render(request, "add_student.html")
 
-def home(request):
-    return render(request, "home.html")
 
 def addstudent(request):
     courses = Course.objects.all()
@@ -70,6 +80,12 @@ def addstudent(request):
             balance=balance
 
         )
+        if Decimal(down_payment) > 0:
+            Payment.objects.create(
+                student_id=student,
+                payment_date=payment_date,
+                payment_amount=down_payment
+            )
         return redirect('home')  # Redirect to the same page after submission
 
     
@@ -81,46 +97,14 @@ def addstudent(request):
     )
 def payment(request):
     return render(request, "payment_form.html")
-def addfee(request):
-    # if request.method == "POST":
-    #     student_id = request.POST['student_id']
-    #     course_id = request.POST['course_id']
-    #     total_fee = request.POST['total_fee']
-    #     payment_date = request.POST['payment_date']
-    #     status = request.POST['status']
-    #     amount = request.POST['amount']
-    #     balance = request.POST['balance']
-
-    #     student = Student_details.objects.get(student_id=student_id)
-    #     course = Course.objects.get(course_id=course_id)
-
-    #     Fee.objects.create(
-    #         student_id=student,
-    #         course_id=course,
-    #         total_fee=total_fee,
-    #         down_payment=0,  
-    #         payment_date=payment_date,
-    #         status=status,
-    #         amount=amount,
-    #         balance=balance
-    #     )
-
-    #     return redirect('fee_details')  # Redirect to the fee details page after submission
 
 
-    # students = Student_details.objects.all()
-    # courses = Course.objects.all()
    
-
-
-    # return render(
-    #     request,
-    #     "payment_form.html",
-    #     {"students": students, "courses": courses}
-    # )
+def addfee(request):
     students = Student_details.objects.all()
     courses = Course.objects.all()
-
+   
+ 
     if request.method == "POST":
 
         student_id = request.POST.get('student_id')
@@ -160,7 +144,7 @@ def addfee(request):
                 balance = Decimal('0')
                 status = "closed"
             else:
-                status = "Pending"
+                status = "Paid"
 
             Fee.objects.create(
                 student_id=student,
@@ -179,11 +163,6 @@ def addfee(request):
             {"students": students, "courses": courses}
         )
 
-    return render(
-            request,
-            "payment_form.html",
-            {"students": students, "courses": courses}
-        )
 
     
 
@@ -192,11 +171,6 @@ class StudentListView(ListView):
     model = Student_details
     template_name = "student_details.html"
     context_object_name = "students"
-
-    # def get_queryset(self):
-    #     return Student_details.objects.select_related(
-    #         "course_id"
-    #     ).order_by("student_id")
 
     def get_queryset(self):
         query = self.request.GET.get("q", "").strip()
@@ -314,16 +288,8 @@ class PaymentDetailView(ListView):
         ).order_by("payment_date")
 
 
-def count(request):
- total_students = Student_details.objects.count()
- total_fees = Fee.objects.aggregate(total=Sum('course_id__course_fee'))['total'] or 0
- pending_fees = Fee.objects.filter(status='Pending').aggregate(total=Sum('balance'))['total'] or 0
- collected_fees = Fee.objects.filter(status='Paid').aggregate(total=Sum('amount'))['total'] or 0
- return render(request, "webapp.html", {"total_students": total_students,
-                                         "total_fees": total_fees,
-                                           "pending_fees": pending_fees, 
-                                           "collected_fees": collected_fees})
 
+ 
 def student_details(request):
     query = request.GET.get('q', '').strip()
 

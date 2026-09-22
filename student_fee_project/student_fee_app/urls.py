@@ -11,7 +11,6 @@ urlpatterns = [
     path('reset-password/complete/', auth_views.PasswordResetCompleteView.as_view(template_name='reset_password_complete.html'), name='password_reset_complete'),
     path('', views.login_view, name='login'),
     path('home', views.home, name='home'),
-    path('count', views.count, name='count'),  
     path('logout/', views.logout_view, name='logout'),
     path('add/', views.add, name='add'),
     path('addstudent/', views.addstudent, name='addstudent'),

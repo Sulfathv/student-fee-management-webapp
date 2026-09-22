@@ -25,11 +25,11 @@
 
   
   </head>
-<body style="background-color: rgb(246, 246, 248);">
+<body style="background-color: rgb(246, 246, 248);" >
     <nav class="navbar bg-body-tertiary">
   <div class="container">
     <a class="navbar-brand" href="{% url 'home' %}">
-      <img src="{% static 'images/logo.png' %}" alt="Logo" width="70" height="64" style="margin-left: -550px;">
+      <img src="{% static 'images/logo.png' %}" alt="Logo" width="70" height="64" >
     </a>
 
     <!-- <form class="d-flex" role="search" method="GET" action="{% url 'student_details' %}">
@@ -52,7 +52,7 @@
   </div>
 </nav>
 <nav class="nav flex-column">
-  <a href="{% url 'count' %}" class="nav-link {% if request.resolver_match.url_name == 'home'  %} active {% endif %}" aria-current="page" style="text-decoration: none; color: white; background-color: rgb(4, 4, 58); width: 300px;">Home</a><br>
+  <a href="{% url 'home' %}" class="nav-link {% if request.resolver_match.url_name == 'home'  %} active {% endif %}" aria-current="page" style="text-decoration: none; color: white; background-color: rgb(4, 4, 58); width: 300px;">Home</a><br>
   <a href="{% url 'student_details' %}" class="nav-link" style="text-decoration: none; color: white; background-color: rgb(4, 4, 58); width: 300px;">Student Details</a><br>
   <a href="{% url 'course_details' %}" class="nav-link" style="text-decoration: none; color: white; background-color: rgb(4, 4, 58); width: 300px;">Course Details</a><br>
   <a href="{% url 'fee_details' %}" class="nav-link" style="text-decoration: none; color: white; background-color: rgb(4, 4, 58); width: 300px;">Fee management</a>
