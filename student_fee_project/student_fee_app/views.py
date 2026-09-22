@@ -1,16 +1,32 @@
 
+from django.contrib.auth import authenticate, login, logout
 
 from decimal import Decimal
-
 from django.db.models.aggregates import Sum
 from django.forms import models
 from django.shortcuts import redirect, render,get_object_or_404
 from django.http import HttpResponse
-from .models import  Course, Payment,Student_details, Fee,Payment
+from .models import  Course, Payment,Student_details, Fee
 from django .views import View
 from django. views.generic import ListView, DetailView
 from django.db.models import Q
 
+def login_view(request):
+    if request.method == 'POST':
+        username = request.POST['username']
+        password = request.POST['password']
+        user = authenticate(request, username=username, password=password)
+        if user is not None:
+            login(request, user)
+            return redirect('home')  # Redirect to the home page after successful login
+        else:
+            error_message = 'Invalid username or password.'
+            return render(request, 'login.html', {'error_message': error_message})
+    else:
+        return render(request, 'login.html')
+def logout_view(request):
+    logout(request)
+    return redirect('login')  # Redirect to the login page after logout
 
 def add(request):
     return render(request, "add_student.html")
@@ -66,34 +82,34 @@ def addstudent(request):
 def payment(request):
     return render(request, "payment_form.html")
 def addfee(request):
-    if request.method == "POST":
-        student_id = request.POST['student_id']
-        course_id = request.POST['course_id']
-        total_fee = request.POST['total_fee']
-        payment_date = request.POST['payment_date']
-        status = request.POST['status']
-        amount = request.POST['amount']
-        balance = request.POST['balance']
+    # if request.method == "POST":
+    #     student_id = request.POST['student_id']
+    #     course_id = request.POST['course_id']
+    #     total_fee = request.POST['total_fee']
+    #     payment_date = request.POST['payment_date']
+    #     status = request.POST['status']
+    #     amount = request.POST['amount']
+    #     balance = request.POST['balance']
 
-        student = Student_details.objects.get(student_id=student_id)
-        course = Course.objects.get(course_id=course_id)
+    #     student = Student_details.objects.get(student_id=student_id)
+    #     course = Course.objects.get(course_id=course_id)
 
-        Fee.objects.create(
-            student_id=student,
-            course_id=course,
-            total_fee=total_fee,
-            down_payment=0,  
-            payment_date=payment_date,
-            status=status,
-            amount=amount,
-            balance=balance
-        )
+    #     Fee.objects.create(
+    #         student_id=student,
+    #         course_id=course,
+    #         total_fee=total_fee,
+    #         down_payment=0,  
+    #         payment_date=payment_date,
+    #         status=status,
+    #         amount=amount,
+    #         balance=balance
+    #     )
 
-        return redirect('fee_details')  # Redirect to the fee details page after submission
+    #     return redirect('fee_details')  # Redirect to the fee details page after submission
 
 
-    students = Student_details.objects.all()
-    courses = Course.objects.all()
+    # students = Student_details.objects.all()
+    # courses = Course.objects.all()
    
 
 
@@ -102,6 +118,8 @@ def addfee(request):
     #     "payment_form.html",
     #     {"students": students, "courses": courses}
     # )
+    students = Student_details.objects.all()
+    courses = Course.objects.all()
 
     if request.method == "POST":
 
@@ -109,11 +127,12 @@ def addfee(request):
         payment_date = request.POST.get('payment_date')
         amount = Decimal(request.POST.get('amount'))
         student = get_object_or_404(Student_details, student_id=student_id)
-        Payment.objects.create(student_id=student, payment_date=payment_date, payment_amount=amount)
         course = student.course_id
         total_fee = course.course_fee
+        Payment.objects.create(student_id=student, payment_date=payment_date, payment_amount=amount)
         fee = Fee.objects.filter(
-            student_id=student).first()
+                            student_id=student).first()
+       
 
         if fee:
             fee.amount = amount
@@ -154,6 +173,11 @@ def addfee(request):
             )
 
         return redirect('fee_details')
+    return render(
+            request,
+            "payment_form.html",
+            {"students": students, "courses": courses}
+        )
 
     return render(
             request,
