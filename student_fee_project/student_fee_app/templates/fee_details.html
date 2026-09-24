@@ -50,7 +50,7 @@
             <tr>
             {% for fee in fees %}
                 <td>{{ fee.fee_id }}</td>
-                <td><a href="{% url 'payment_details' fee.student_id.student_id %}" style=" text-decoration:none; color:#160101">{{ fee.student_id.name }}</a></td>
+                <td>{{ fee.student_id.name }}</td>
                 <td>{{ fee.course_id.course_name }}</td>
                 <td>{{ fee.total_fee }}</td>
                 <td>{{ fee.payment_date }}</td>

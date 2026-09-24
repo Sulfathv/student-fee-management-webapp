@@ -9,9 +9,11 @@ from django.http import HttpResponse
 from .models import  Course, Payment,Student_details, Fee
 from django .views import View
 from django. views.generic import ListView, DetailView
-from django.db.models import Q
+from django.db.models import Count,Q
 
 def login_view(request):
+    if request.user.is_authenticated:
+        return redirect('home')  # Redirect to the home page if the user is already logged in
     if request.method == 'POST':
         username = request.POST['username']
         password = request.POST['password']
@@ -30,8 +32,14 @@ def logout_view(request):
 def home(request):
     total_students = Student_details.objects.count()
     total_fees = Fee.objects.aggregate(total=Sum('course_id__course_fee'))['total'] or 0
-    pending_fees = Fee.objects.filter(status='Pending').aggregate(total=Sum('balance'))['total'] or 0
-    collected_fees = Fee.objects.filter(status='Paid').aggregate(total=Sum('amount'))['total'] or 0
+    total_down_payment=Student_details.objects.aggregate(
+        total=Sum('down_payment')
+    )['total'] or 0
+    total_payments=Payment.objects.aggregate(
+        total=Sum('payment_amount')
+    )['total'] or 0
+    collected_fees=(total_down_payment+total_payments)
+    pending_fees =(total_fees-collected_fees)
     return render(request, "home.html", {"total_students": total_students,
                                              "total_fees": total_fees,
                                                "pending_fees": pending_fees, 
@@ -43,58 +51,82 @@ def home(request):
 def add(request):
     return render(request, "add_student.html")
 
-
 def addstudent(request):
+
     courses = Course.objects.all()
+
     if request.method == "POST":
 
-        name = request.POST['name']
-        phone = request.POST['phone']
-        installment = request.POST['installment']
-        division = request.POST['division']
-        course_name = request.POST['course_name']
-        course_fee = request.POST['course_fee']
-        duration = request.POST['duration']
-        down_payment = request.POST['down_payment']
-        payment_date = request.POST['payment_date']
-        courses = Course.objects.create(
-                
-                course_name=course_name,
-                course_fee=course_fee,
-                duration=duration,
-                down_payment=down_payment
-            )
-        student = Student_details.objects.create(name=name, phone=phone, course_id=courses, division=division, installment=installment)
-        balance = float(course_fee) - float(down_payment)
-        if float(down_payment) >0:
+        name = request.POST["name"]
+        phone = request.POST["phone"]
+        course_id = request.POST["course_id"]
+        course= Course.objects.get(course_id=course_id)
+        course_fee=Course.course_fee
+        duration=Course.duration
+        division=request.POST['division']
+        down_payment = Decimal(request.POST["down_payment"])
+        payment_date = request.POST["payment_date"]
+
+        # Selected existing course
+        course = Course.objects.get(
+            course_id=course_id
+        )
+
+        # Get automatically from Course
+        course_fee = course.course_fee
+        duration = course.duration
+
+        # Installment = Duration
+        installment = duration
+
+        # Create student
+        student = Student_details.objects.create(
+            name=name,
+            phone=phone,
+            course_id=course,
+            down_payment=down_payment,
+            installment=installment,
+            division=division
+        )
+
+        # Balance
+        balance = course_fee - down_payment
+
+        # Status
+        if balance <= 0:
             status = "Paid"
         else:
             status = "Pending"
+
+        # Create Fee
         Fee.objects.create(
             student_id=student,
-            course_id=courses,
-            total_fee=courses.course_fee,
+            course_id=course,
+            total_fee=course_fee,
             payment_date=payment_date,
             status=status,
             amount=down_payment,
             balance=balance
-
         )
-        if Decimal(down_payment) > 0:
+
+        # Save first payment / down payment
+        if down_payment > 0:
             Payment.objects.create(
                 student_id=student,
                 payment_date=payment_date,
                 payment_amount=down_payment
             )
-        return redirect('home')  # Redirect to the same page after submission
 
-    
+        return redirect("home")
 
     return render(
         request,
         "add_student.html",
         {"courses": courses}
     )
+
+
+
 def payment(request):
     return render(request, "payment_form.html")
 
@@ -107,21 +139,30 @@ def addfee(request):
  
     if request.method == "POST":
 
-        student_id = request.POST.get('student_id')
+        student_name = request.POST.get('student_name')
+     
         payment_date = request.POST.get('payment_date')
         amount = Decimal(request.POST.get('amount'))
-        student = get_object_or_404(Student_details, student_id=student_id)
+        student = Student_details.objects.get(name=student_name)
+        if not student:
+            return HttpResponse(f"Student not fount. ID received")
         course = student.course_id
         total_fee = course.course_fee
-        Payment.objects.create(student_id=student, payment_date=payment_date, payment_amount=amount)
+        Payment.objects.create(student_id=student, payment_date=payment_date, payment_amount=amount,payment_type="installment")
         fee = Fee.objects.filter(
                             student_id=student).first()
        
 
         if fee:
-            fee.amount = amount
+            down_payment=student.down_payment
+            total_paid=Payment.objects.filter(
+                student_id=student
+            ).aggregate(
+                total=Sum('payment_amount')
+            )['total'] or Decimal('0')
+            fee.amount = total_paid
 
-            fee.balance = total_fee - fee.amount
+            fee.balance = total_fee - total_paid - down_payment
             if fee.balance <= 0:
                 fee.balance = Decimal('0')
                 fee.status = "closed"
@@ -165,6 +206,7 @@ def addfee(request):
 
 
     
+from django.db.models import Count, Q
 
 class StudentListView(ListView):
 
@@ -178,6 +220,11 @@ class StudentListView(ListView):
 
         students = Student_details.objects.select_related(
             "course_id"
+        ).annotate(
+            installment_count=Count(
+                "payment",
+                filter=Q(payment__payment_type="Installment")
+            )
         )
 
         if query:
@@ -192,7 +239,7 @@ class StudentListView(ListView):
             )
 
         if division:
-            students= students.filter(
+            students = students.filter(
                 division=division
             )
 
@@ -286,8 +333,43 @@ class PaymentDetailView(ListView):
         return Payment.objects.filter(
             student_id=student_id
         ).order_by("payment_date")
+    def get_context_data(self, **kwargs):
+        context= super().get_context_data(**kwargs)
+        student_id=self.kwargs["student_id"]
+        student = Student_details.objects.get(
+            student_id=student_id
+        )
+
+       
+        fee = Fee.objects.get(
+            student_id=student
+        )
+        total_payments=Payment.objects.filter(student_id=student,payment_type="installment"
+         ).aggregate(total=Sum("payment_amount"))['total']or Decimal('0')
+      
+        down_payment =student.down_payment or Decimal('0')
+        installment_paid=total_payments-down_payment
+        if installment_paid <0:
+            installment_paid = Decimal('0')
 
 
+        # Balance
+        balance = (
+            fee.total_fee
+            - total_payments
+            -down_payment
+           
+        )
+        
+
+        context["student"] = student
+        context["fee"] = fee
+        context["paid"] = total_payments+down_payment
+        context["down_payment"] =down_payment
+        context["balance"] = balance
+
+
+        return context
 
  
 def student_details(request):

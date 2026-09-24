@@ -34,39 +34,154 @@
 </style>
 <body>
     <div>
-<form action="http://127.0.0.1:8000/addstudent/" method="post" class="f1">
- 
+<form action="{% url 'addstudent' %}" method="post" class="f1">
+
     {% csrf_token %}
-      <h3 style="text-align: center; margin-top: 20px; font-family: Verdana, Geneva, Tahoma, sans-serif;">Add Details</h3>
 
-       <label for=""  class="lab">Name: </label>
-        <input type="text" name="name" required>
-       <label for="" class="lab">Phone:</label> 
-       <input type="text" name="phone" id="" required> <br>
-       <label for="" class="lab">Course Name:</label>
-        <input type="text" name="course_name" id="" required>
-        <label for="" class="lab">Division</label> <br>
-        <select name="division" id="division" style="width: 290px; margin-left: 150px; border: 1px solid black; border-radius:7px ; height: 30px;">
-        <option value="">Acc</option>
-        <option value="">Software</option>
-        <option value="">Multi Media</option>
-        <option value="">CAD</option>
-        </select> <br>
-        <label for="" class="lab">Duration: </label>
-       <input type="number" name="duration" id="" required>
-       <label for="" class="lab">Course Fee:</label>
-       <input type="number" name="course_fee" id="" required>
-       <label for="" class="lab">Installment:</label>
-       <input type="number" name="installment" id="" required>
-       <label for="" class="lab">Downpayment:</label>
-       <input type="number" name="down_payment" id="" required>
-       <label for="" class="lab" >Payment Date:</label>
-       <input type="date" name="payment_date" id="" required>
+    <h3 style="text-align: center; margin-top: 20px;
+               font-family: Verdana, Geneva, Tahoma, sans-serif;">
+        Add Details
+    </h3>
 
-       <button style="width: 100px; margin-left: 400px; margin-top: 20px; border-style: hidden; border-radius: 15px; background-color: navy; color: white; padding: 7px;">Submit</button>
+    <label class="lab">Name:</label>
+    <input type="text" name="name" required>
 
-     </form>
-  </div>
+    <label class="lab">Phone:</label>
+    <input type="text" name="phone" required>
+
+    <br>
+
+    <!-- Course -->
+    <label class="lab">Course Name:</label>
+
+    <select name="course_id"
+            id="course_id"
+            onchange="courseDetails()"
+            required
+            style="width: 290px; margin-left: 150px;
+                   border: 1px solid black;
+                   border-radius: 7px;
+                   height: 30px;">
+
+        <option value="">Select Course</option>
+
+        {% for course in courses %}
+        <option value="{{ course.course_id }}"
+                data-fee="{{ course.course_fee }}"
+                data-duration="{{ course.duration }}"
+                data-division="{{ course.division }}">
+
+            {{ course.course_name }}
+
+        </option>
+        {% endfor %}
+
+    </select>
+
+    <br>
+
+    <!-- Division -->
+    <label class="lab">Division:</label>
+
+    <select type="text"
+           name="division"
+           id="division"
+           required 
+             style="width: 290px; margin-left: 150px;
+                   border: 1px solid black;
+                   border-radius: 7px;
+                   height: 30px;">
+        <option value="">Select division</option>
+        <option value="Acc">Acc</option>
+        <option value="Software">Software</option>
+        <option value="CAD">CAD</option>
+        </select>
+
+      
+    
+
+    <!-- Duration -->
+    <label class="lab">Duration:</label>
+
+    <input type="number"
+           name="duration"
+           id="duration"
+           readonly>
+
+    <!-- Course Fee -->
+    <label class="lab">Course Fee:</label>
+
+    <input type="number"
+           name="course_fee"
+           id="course_fee"
+           readonly>
+
+    <!-- Installment -->
+    <label class="lab">Installment:</label>
+
+    <input type="number"
+           name="installment"
+           id="installment"
+           readonly>
+
+    <!-- Down Payment -->
+    <label class="lab">Downpayment:</label>
+
+    <input type="number"
+           name="down_payment"
+           id="down_payment"
+           required>
+
+    <!-- Payment Date -->
+    <label class="lab">Payment Date:</label>
+
+    <input type="date"
+           name="payment_date"
+           id="payment_date"
+           required>
+
+    <button type="submit"
+            style="width: 100px;
+                   margin-left: 400px;
+                   margin-top: 20px;
+                   border-style: hidden;
+                   border-radius: 15px;
+                   background-color: navy;
+                   color: white;
+                   padding: 7px;">
+        Submit
+    </button>
+
+</form>
+</div>
+
+
+<script>
+
+function courseDetails() {
+
+    let course = document.getElementById("course_id");
+
+    let selected = course.options[course.selectedIndex];
+
+    let fee = selected.getAttribute("data-fee");
+    let duration = selected.getAttribute("data-duration");
+    let division = selected.getAttribute("data-division");
+
+    // Course Fee automatic
+    document.getElementById("course_fee").value = fee || "";
+
+    // Duration automatic
+    document.getElementById("duration").value = duration || "";
+
+    // Installment = Duration
+    document.getElementById("installment").value = duration || "";
+
+    // Division automatic
+    // document.getElementById("division").value = division || "";
+}
+
+</script>
 
 </body>
 </html>

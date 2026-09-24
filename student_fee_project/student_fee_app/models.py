@@ -4,15 +4,10 @@ from django.db import models
 
 class Course(models.Model):
     course_id = models.AutoField(primary_key=True)
-   
     course_name = models.CharField(max_length=100)
     duration = models.IntegerField()
     course_fee = models.DecimalField(max_digits=10, decimal_places=2)
-    down_payment = models.DecimalField(
-        max_digits=10,
-        decimal_places=2,
-        default=0
-    )
+    division = models.CharField(max_length=20, null=True, blank=True)
 
     def __str__(self):
         return self.course_name
@@ -21,6 +16,12 @@ class Student_details(models.Model):
     name = models.CharField(max_length=100)
     phone = models.CharField(max_length=15)
     course_id = models.ForeignKey(Course, on_delete=models.CASCADE)
+    down_payment = models.DecimalField(
+            max_digits=10,
+            decimal_places=2,
+            default=0
+        )
+    
     installment= models.IntegerField()
     division = models.CharField(max_length=10, null=True, blank=True)
 
@@ -38,10 +39,16 @@ class Fee(models.Model):
 
     def __str__(self):
         return str(self.fee_id)
+    
 class Payment(models.Model):
     student_id = models.ForeignKey(Student_details, on_delete=models.CASCADE)
     payment_date = models.DateField()
     payment_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    payment_type = models.CharField(
+        max_length=20,
+        default="Installment"
+    )
+
     def __str__(self):
         return f"Payment for {self.student_id.name} on {self.payment_date}"
     
