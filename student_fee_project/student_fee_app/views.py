@@ -29,13 +29,36 @@ def logout_view(request):
     return redirect('login')  # Redirect to the login page after logout
 def home(request):
     total_students = Student_details.objects.count()
-    total_fees = Fee.objects.aggregate(total=Sum('course_id__course_fee'))['total'] or 0
-    pending_fees = Fee.objects.filter(status='Pending').aggregate(total=Sum('balance'))['total'] or 0
-    collected_fees = Fee.objects.filter(status='Paid').aggregate(total=Sum('amount'))['total'] or 0
-    return render(request, "home.html", {"total_students": total_students,
-                                             "total_fees": total_fees,
-                                               "pending_fees": pending_fees, 
-                                               "collected_fees": collected_fees})
+
+    total_fees = Fee.objects.aggregate(
+        total=Sum('course_id__course_fee')
+    )['total'] or 0
+
+    pending_fees = Fee.objects.filter(
+        status='Pending'
+    ).aggregate(
+        total=Sum('balance')
+    )['total'] or 0
+
+    collected_fees = Fee.objects.filter(
+        status='Paid'
+    ).aggregate(
+        total=Sum('amount')
+    )['total'] or 0
+
+    # Fee details for home page
+    fees = Fee.objects.select_related(
+        'student_id',
+        'course_id'
+    ).order_by('-payment_date')
+
+    return render(request, 'home.html', {
+        'total_students': total_students,
+        'total_fees': total_fees,
+        'pending_fees': pending_fees,
+        'collected_fees': collected_fees,
+        'fees': fees,
+    })
     
    
 

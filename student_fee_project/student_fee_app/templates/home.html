@@ -1,29 +1,105 @@
 {% extends "webapp.html" %}
 {% block content %}
-<section style="display: flex;">
 
-<div style="border: solid 1px white; width: 250px; height: 100px; margin-left: 400px; margin-top: -200px; background-color: rgb(23, 8, 77); border-radius: 7px;">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+
+
+
+<section style="display: flex;">
+<div style="border: solid 1px white; width: 250px; height: 100px; margin-left: 400px; margin-top: 150px; background-color: rgb(23, 8, 77); border-radius: 7px;">
   <i class="fa-solid fa-people-group" style="color: white; height: 40px; padding-top: 15px; padding-left: 10px;"></i>
   <p style="font-size: 18px; color: white; margin-top: -28px; margin-left: 50px;">Total Students</p>
   <p style="font-size: 19px; color: white; margin-left: 50px; margin-top: -15px;">{{ total_students }}</p>
 </div>
-<div style="border: solid 1px white; width: 250px; height: 100px; margin-left: 200px; margin-top: -200px; background-color: rgb(23, 8, 77); border-radius: 7px;">
+<div style="border: solid 1px white; width: 250px; height: 100px; margin-left: 150px; margin-top: 150px; background-color: rgb(23, 8, 77); border-radius: 7px;">
   <i class="fa-solid fa-indian-rupee-sign" style="color: white; height: 40px; padding-top: 15px; padding-left: 10px;"></i>
   <p style="font-size: 18px; color: white; margin-top: -28px; margin-left: 50px;">Total Fees</p>
   <p style="font-size: 19px; color: white; margin-left: 50px; margin-top: -15px;">{{ total_fees }}</p>
 </div>
 </section>
 <section>
-<div style="border: solid 1px white; width: 250px; height: 100px; margin-left: 400px; margin-top: -50px; background-color: rgb(23, 8, 77); border-radius: 7px;">
+<div style="border: solid 1px white; width: 250px; height: 100px; margin-left: 1200px; margin-top: -100px; background-color: rgb(23, 8, 77); border-radius: 7px;">
   <i class="fa-solid fa-indian-rupee-sign" style="color: white; height: 40px; padding-top: 15px; padding-left: 10px;"></i>
   <p style="font-size: 13px; color: white; margin-top: -28px; margin-left: 50px;">collected Fees</p>
   <p style="font-size: 18px; color: white; margin-left: 50px; margin-top: -15px;">{{ collected_fees }}</p>
 </div>
-<div style="border: solid 1px white; width: 250px; height: 100px; margin-left: 850px; margin-top: -100px; background-color: rgb(23, 8, 77); border-radius: 7px;">
+<div style="border: solid 1px white; width: 250px; height: 100px; margin-left: 1600px; margin-top: -100px; background-color: rgb(23, 8, 77); border-radius: 7px;">
   <i class="fa-solid fa-coins fa-lg" style="color: rgb(237, 243, 239); height: 40px; padding-top: 25px; padding-left: 10px;"></i>
   <p style="font-size: 18px; color: white;margin-top: -28px; margin-left: 50px;">Pending Fees</p>
   <p style="font-size: 19px; color: white; margin-left: 50px; margin-top: -15px;">{{ pending_fees }}</p>
 </div>
 </section>
+
+<div style="margin-left: 350px; margin-top:140px;">
+
+    
+<!-- <div>
+    <button style="width: 100px; border-radius: 10px; border: 1px hidden; background-color: rgb(23, 8, 77); color: white; height: 40px; margin-left: 1600px;">
+        <i class="fa-solid fa-plus"></i>ADD</button>
+    
+</div> -->
+
+    <h3>Manage Fee Information</h3>
+
+    <section style="display: flex;">
+    <form action="{% url 'fee_details' %}" method="GET" style="width: 500px; margin-left: 10px; margin-top: 20px;">
+        <div class="input-group">
+            <input type="text" class="form-control" name="q" placeholder="Search student or month..." value="{{ request.GET.q|default:'' }}">
+            <button class="btn btn-outline-primary" type="submit">Search</button>
+        </div>
+    
+    <div class="col-md-2">
+        <select class="form-select" aria-label="Default select example" style="width: 200px; margin-left: 650px; margin-top: -39px;" name="status" id="status" onchange="this.form.submit()">
+            <option selected>Filter by status</option>
+            <option value="Paid" {% if request.GET.status == "Paid" %}selected{% endif %}>Paid</option>
+            <option value="Pending" {% if request.GET.status == "Pending" %}selected{% endif %}>Pending</option>
+            <option value="closed" {% if request.GET.status == "closed" %}selected{% endif %}>Closed</option>
+        </select>
+
+    </div>
+
+    <!-- <div style=" margin-top: -75px;">
+    <button style="width: 180px; border-radius: 5px; border: 1px hidden; background-color: rgb(5, 5, 78); color: white; height: 30px; margin-left: 1250px;" href="{% url 'addstudent' %}">
+        <i class="fa-solid fa-plus"></i>
+        <a href="{% url 'addstudent' %}" style="color: white; text-decoration: none;"> ADD </a></button>
+    
+</div> -->
+
+    <button class="btn" type="button" style="margin-left: 1250px; margin-top: -65px; background-color: rgb(5, 5, 78); color: white; width: 180px; height: 30px; border-radius: 5px; padding-top: 5px">
+        <a href="{% url 'addfee' %}" style="color: white; text-decoration: none;">Add Payment</a></button>
+
+    </section>
+</div>
+    <table class="table table-striped" style=" border-collapse: collapse; width: 70%; border: 1px solid #160101; text-align: center;  background-color: #f9f9fa; margin-left: 350px; margin-top: 60px;" >
+
+        <tr>
+            <th>Fee ID</th>
+            <th>Student Name</th>
+            <th>Course Name</th>
+            <th>Total Fee</th>
+            <th>Payment Date</th>
+            <th>Status</th>
+            <th>Amount Paid</th>
+            <th>Balance</th>
+            </tr>
+            <tr>
+            {% for fee in fees %}
+                <td>{{ fee.fee_id }}</td>
+                <td><a href="{% url 'payment_details' fee.student_id.student_id %}" style=" text-decoration:none; color:#160101">{{ fee.student_id.name }}</a></td>
+                <td>{{ fee.course_id.course_name }}</td>
+                <td>{{ fee.total_fee }}</td>
+                <td>{{ fee.payment_date }}</td>
+                <td>{{ fee.status }}</td>
+                <td>{{ fee.amount }}</td>
+                <td>{{ fee.balance }}</td>
+            </tr>
+            <tr>
+            {% empty %}
+                <td colspan="9">No fees found.</td>
+            {% endfor %}
+            </tr>
+    </table>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM" crossorigin="anonymous"></script>
 
 {% endblock %}
