@@ -18,15 +18,15 @@
 
 <!-- </head>
 <body style="background-color: #f0f0f0; font-family: Arial, sans-serif; padding: 20px; margin-left: 60px;"> -->
-     <div style="margin-left: 350px; margin-top:-220px;">
+     <div style="margin-left: 350px; margin-top:20px;">
         
-    <h1>Student Details</h1>
-    <p>Manage Student Information</p>
+    
+    <h3>Manage Student Information</h3>
     
 
     </div>
     <section style="display: flex;">
-     <form class="d-flex" role="search" method="GET" action="{% url 'student_details' %}" style="width: 500px; margin-left: 350px; margin-top: 20px;">
+     <form class="d-flex" role="search" method="GET" action="{% url 'student_details' %}" style="width: 500px; margin-left: 350px; margin-top: 40px;">
     <input class="form-control me-2"
            type="search"
            name="q"
@@ -37,9 +37,10 @@
     <button class="btn btn-outline-primary" type="submit">
         Search
     </button>
-   
 
-     <div class="col-md-2">
+    
+
+     <!-- <div class="col-md-2">
         <select class="form-select" aria-label="Default select example" style="width: 200px; margin-left: 350px; margin-top: 20px;" name="division" id="division" onchange="this.form.submit()">
             <option selected>Filter by division</option>
             <option value="Acc">Acc</option>
@@ -47,10 +48,18 @@
             <option value="Multi Media">Multi Media</option>
             <option value="CAD">CAD</option>
         </select>
-    </div>
+    </div> -->
 
    
     </section>
+
+    <div>
+    <button style="width: 180px; border-radius: 10px; border: 1px hidden; background-color: rgb(23, 8, 77); color: white; height: 40px; margin-top: -39px; margin-left: 1850px;" href="{% url 'addstudent' %}">
+        <i class="fa-solid fa-plus"></i>
+        <a href="{% url 'addstudent' %}" style="color: white; text-decoration: none;"> ADD </a></button>
+    
+</div>
+   
 
     <table class="table table-striped" id="studentTable" style="border-collapse: collapse; width: 70%; border: 1px solid #160101; text-align: center; background-color: #f6f6f7; margin-left: 350px; margin-top: 20px;" >
         <thead>
@@ -74,7 +83,7 @@
                 <td>{{ student.course_id.course_name }}</td>
                 <td>{{ student.down_payment }}</td>
                 <td>{{ student.division }}</td>
-                <td>{{ student.installment }}/{{ student.installment_count }}</td>
+                <td>{{ student.installment }}/{{ student.installment}}</td>
             </tr>
             {% empty %}
             <tr>
