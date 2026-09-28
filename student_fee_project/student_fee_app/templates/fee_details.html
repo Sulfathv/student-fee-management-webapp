@@ -41,9 +41,9 @@
             <th>Fee ID</th>
             <th>Student Name</th>
             <th>Course Name</th>
-            <th>Total Fee</th>
+            
+            <th>Due_date</th>
             <th>Payment Date</th>
-            <th>Status</th>
             <th>Amount Paid</th>
             <th>Balance</th>
             </tr>
@@ -52,9 +52,9 @@
                 <td>{{ fee.fee_id }}</td>
                 <td>{{ fee.student_id.name }}</td>
                 <td>{{ fee.course_id.course_name }}</td>
-                <td>{{ fee.total_fee }}</td>
+              
+                <td>{{ fee.due_date|date:"d-m-Y" }}</td>
                 <td>{{ fee.payment_date }}</td>
-                <td>{{ fee.status }}</td>
                 <td>{{ fee.amount }}</td>
                 <td>{{ fee.balance }}</td>
             </tr>

@@ -24,6 +24,7 @@ class Student_details(models.Model):
     
     installment= models.IntegerField()
     division = models.CharField(max_length=10, null=True, blank=True)
+    status = models.CharField(max_length=20,default="pending")
 
     def __str__(self):
         return self.name
@@ -32,8 +33,8 @@ class Fee(models.Model):
     student_id = models.ForeignKey(Student_details, on_delete=models.CASCADE)
     course_id = models.ForeignKey(Course, on_delete=models.CASCADE)
     total_fee = models.DecimalField(max_digits=10, decimal_places=2)
+    due_date=models.DateField(null=True,blank=True)
     payment_date = models.DateField(null=True, blank=True)
-    status = models.CharField(max_length=30)
     amount = models.DecimalField(max_digits=10, decimal_places=2)
     balance = models.DecimalField(max_digits=10, decimal_places=2)
 
@@ -41,12 +42,16 @@ class Fee(models.Model):
         return str(self.fee_id)
     
 class Payment(models.Model):
-    student_id = models.ForeignKey(Student_details, on_delete=models.CASCADE)
+    student_id = models.ForeignKey(Student_details, on_delete=models.CASCADE,related_name="payments")
     payment_date = models.DateField()
     payment_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     payment_type = models.CharField(
         max_length=20,
         default="Installment"
+    )
+    installment_number = models.IntegerField(
+        null=True,
+        blank=True
     )
 
     def __str__(self):

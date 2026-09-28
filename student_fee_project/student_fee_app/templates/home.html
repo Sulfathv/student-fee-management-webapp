@@ -76,9 +76,9 @@
             <th>Fee ID</th>
             <th>Student Name</th>
             <th>Course Name</th>
-            <th>Total Fee</th>
+           
             <th>Payment Date</th>
-            <th>Status</th>
+            
             <th>Amount Paid</th>
             <th>Balance</th>
             </tr>
@@ -87,9 +87,9 @@
                 <td>{{ fee.fee_id }}</td>
                 <td><a href="{% url 'payment_details' fee.student_id.student_id %}" style=" text-decoration:none; color:#160101">{{ fee.student_id.name }}</a></td>
                 <td>{{ fee.course_id.course_name }}</td>
-                <td>{{ fee.total_fee }}</td>
+               
                 <td>{{ fee.payment_date }}</td>
-                <td>{{ fee.status }}</td>
+              
                 <td>{{ fee.amount }}</td>
                 <td>{{ fee.balance }}</td>
             </tr>

@@ -15,19 +15,38 @@
     <p style="margin-left: 50px;">Course: {{ student.course_id.course_name }}</p>
     <p style="margin-left: 50px;">course fee: {{student.course_id.course_fee}}</p>
     <p style="margin-left: 50px;">Down_payment: {{ student.down_payment }}</p> 
-    <p style="margin-left: 50px;">Paid:{{paid}}</p>
+    <p style="margin-left: 50px;">installment_paid:{{paid}}</p>
     <p style="margin-left: 50px;">Balance: {{ balance }}</p>
 
 <table class="table table-striped" style="border-collapse: collapse; width: 70%; border: 1px solid #160101; text-align: center;  background-color: #f9f9fa; margin-left: 50px; margin-top: 20px;" >
     <tr>
-        
+        <th>Payment Type</th>
+        <th>Installment</th>
+        <th>Due_date</th>
         <th>Payment Date</th>
         <th>Amount Paid</th>
     </tr>
 
     {% for payment in payments %}
     <tr>
-       
+       <td>{{ payment.payment_type }}</td>
+
+    <td>
+        {% if payment.payment_type|lower == "down payment" %}
+            Down Payment
+
+        {% elif payment.payment_type|lower == "installment" %}
+             {{ payment.installment_number }}
+        {% endif %}
+    </td>
+    <td>
+    {% if payment.payment_type|lower == "installment" %}
+        {{ fee.due_date }}
+    {% else %}
+        -
+    {% endif %}
+</td>
+
         <td>{{ payment.payment_date }}</td>
         <td>{{ payment.payment_amount }}</td>
     </tr>
