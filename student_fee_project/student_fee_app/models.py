@@ -15,14 +15,14 @@ class Student_details(models.Model):
     student_id = models.AutoField(primary_key=True)
     name = models.CharField(max_length=100)
     phone = models.CharField(max_length=15)
-    course_id = models.ForeignKey(Course, on_delete=models.CASCADE)
+    course_id = models.ForeignKey(Course, on_delete=models.CASCADE, null=True, blank=True)
     down_payment = models.DecimalField(
             max_digits=10,
             decimal_places=2,
             default=0
         )
     
-    installment= models.IntegerField()
+    installment= models.IntegerField(default=0)
     division = models.CharField(max_length=10, null=True, blank=True)
     status = models.CharField(max_length=20,default="pending")
 

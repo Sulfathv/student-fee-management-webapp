@@ -127,7 +127,14 @@ STATIC_URL = 'static/'
 
 MAILERS = {
     'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+        'BACKEND': 'django.core.mail.backends.smtp.EmailBackend',
+        'OPTIONS': {
+            'host': 'smtp.gmail.com',
+            'port': 587,
+            'use_tls': True,
+            'username': 'YOUR_GMAIL@gmail.com',
+            'password': 'YOUR_16_DIGIT_APP_PASSWORD',
+        },
     },
 }
 

@@ -5,8 +5,8 @@ from decimal import Decimal
 from django.db.models.aggregates import Sum
 from django.forms import models
 from django.shortcuts import redirect, render,get_object_or_404
-from django.http import HttpResponse
-from .models import  Course, Payment,Student_details, Fee
+from django.http import HttpResponse, JsonResponse
+from .models import  Course, Payment,Student_details, Fee 
 from django .views import View
 from django. views.generic import ListView, DetailView
 from django.db.models import Count,Q
@@ -33,6 +33,7 @@ def logout_view(request):
     return redirect('login')  # Redirect to the login page after logout
 def home(request):
     total_students = Student_details.objects.count()
+    students = Student_details.objects.all()
 
     total_fees = Fee.objects.aggregate(
         total=Sum('course_id__course_fee')
@@ -63,7 +64,10 @@ def home(request):
         'pending_fees': pending_fees,
         'collected_fees': collected_fees,
         'fees': fees,
+        'students': students
     })
+
+    
 
 
     
@@ -73,32 +77,31 @@ def add(request):
     return render(request, "add_student.html")
 
 
+
+
 def addstudent(request):
 
-    courses = Course.objects.all()
+    courses= Course.objects.all()
 
     if request.method == "POST":
 
-        name = request.POST["name"]
-        phone = request.POST["phone"]
-        course_id = request.POST["course_id"]
-        division = request.POST["division"]
+        name = request.POST.get("name")
+        phone = request.POST.get("phone")
+        course_id = request.POST.get("course_id")
+        division = request.POST.get("division")
+        installment = request.POST.get("installment")
+        down_payment = request.POST.get("down_payment")
+        payment_date = request.POST.get("payment_date")
 
-        down_payment = Decimal(
-            request.POST["down_payment"]
-        )
-        
-
-        payment_date = request.POST["payment_date"]
-
+      
         # Selected course
         course = Course.objects.get(
             course_id=course_id
         )
 
         # Course details
-        course_fee = course.course_fee
-        duration = course.duration
+        course_fee = Course.course_fee
+        duration = Course.duration
 
         # Installment count
         installment = duration
@@ -122,9 +125,11 @@ def addstudent(request):
 
         if balance <= 0:
             balance = Decimal("0")
-            student. status = "Paid"
+            student.status = "Paid"
         else:
             student.status = "Pending"
+
+            student.save()
 
         # Create Fee
         Fee.objects.create(
@@ -135,6 +140,7 @@ def addstudent(request):
            
             amount=down_payment,
             balance=balance,
+            
             
         )
 
@@ -155,13 +161,12 @@ def addstudent(request):
         "add_student.html",
         {"courses": courses}
     )
-
+  
 
 def payment(request):
     return render(request, "payment_form.html")
 
 
-   
 def addfee(request):
     students = Student_details.objects.all()
     courses = Course.objects.all()
@@ -254,6 +259,66 @@ def addfee(request):
             "courses": courses
         }
     )
+    
+
+   
+
+def add_course(request):
+    if request.method == "POST":
+        course_name = request.POST.get("course_name")
+        duration = request.POST.get("duration")
+        course_fee = request.POST.get("course_fee")
+
+        Course.objects.create(
+            course_name=course_name,
+            duration=duration,
+            course_fee=course_fee
+        )
+
+        return redirect("course_details")
+
+    return render(request, "add_course.html")
+
+def editstudent(request, student_id):
+    student = get_object_or_404(
+        Student_details,
+        student_id=student_id
+    )
+
+    if request.method == "POST":
+        student.name = request.POST.get("name")
+        student.phone = request.POST.get("phone")
+        student.division = request.POST.get("division")
+
+        course_id = request.POST.get("course_id")
+
+        if course_id:
+            student.course_id = Course.objects.get(
+                course_id=course_id
+            )
+
+        student.save()
+
+        return redirect("student_details")
+
+    return redirect("student_details")
+    
+
+def editcourse(request, course_id):
+    course = get_object_or_404(Course, course_id=course_id)
+
+    if request.method == "POST":
+        course.course_name = request.POST.get("course_name")
+        course.course_fee = request.POST.get("course_fee")
+        course.duration = request.POST.get("duration")
+
+        course.save()
+
+        return redirect("course_details")
+
+    return redirect("course_details")
+
+
 
 
 class StudentListView(ListView):
@@ -266,9 +331,9 @@ class StudentListView(ListView):
         query = self.request.GET.get("q", "").strip()
         division = self.request.GET.get("division", "").strip()
 
-        students = Student_details.objects.select_related(
+        students=Student_details.objects.select_related(
             "course_id"
-        ).annotate(
+              ).annotate(
             installment_count=Count(
                 "payments",
                 filter=Q(
@@ -281,9 +346,9 @@ class StudentListView(ListView):
             students = students.filter(
                 Q(name__icontains=query) |
                 Q(phone__icontains=query) |
-                Q(course_id__course_name__icontains=query) |
+                Q(studentcourse__course__course_name__icontains=query) |
                 Q(division__icontains=query)
-            )
+            ).distinct()
 
         if division:
             students = students.filter(
@@ -441,4 +506,17 @@ def student_details(request):
     return render(request, 'student_details.html', {
         'students': students,
         'query': query
+    })
+
+from django.http import JsonResponse
+
+def get_student_course(request):
+    student_id = request.GET.get("student_id")
+
+    student = Student_details.objects.get(
+        student_id=student_id
+    )
+
+    return JsonResponse({
+        "course_name": student.course_id.course_name
     })
