@@ -8,7 +8,6 @@
     <title>Document</title>
      
 
-<<<<<<< HEAD
 </head> -->
 
 <!-- <body style="background-color: #f0f0f0; font-family: Arial, sans-serif; padding: 20px;"> -->
@@ -77,6 +76,7 @@
         </thead>
         <tbody>
             {% for student in students %}
+
                
                
                 <tr>
@@ -86,9 +86,9 @@
                     <td>{{ student.course_id.course_name }}</td>
                     <td>{{ student.course_id.course_fee }}</td>
                     <td>{{ student.division }}</td>
-                    <td>{{ student.installment_count }}/{{ student.course_id.duration }}</td>
+                    <td>{{ student.display_installment }}</td>
 
-                    <td>{{ student.status }}</td>
+                    <td>{{ student.display_status  }}</td>
 
                     <td>
                        <button type="button"

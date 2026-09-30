@@ -53,8 +53,8 @@
             <tr>
             {% for fee in fees %}
                 <td>{{ fee.fee_id }}</td>
-                <td>{{ fee.student_id.name }}</td>
-                <td>{{ fee.course_id.course_name }}</td>
+                <td> {{ fee.enrollment.student.name }}</td>
+                <td>{{ fee.enrollment.course.course_name }}</td>
               
                 <td>{{ fee.due_date|date:"d-m-Y" }}</td>
                 <td>{{ fee.payment_date }}</td>
@@ -110,35 +110,20 @@
                                 placeholder="Type student name"
                                 autocomplete="off"
                                 required>
-                        <datalist id="studentList">
-                             {% for student in students %}
-                                 <option value="{{ student.name }}"
-                                         data-student-id="{{ student.student_id }}">
-                                 </option>
-                             {% endfor %}
-                         </datalist>
+
+                            <datalist id="studentList">
+                            {% for student in students %}
+                                <option value="{{ student.name }}">
+                                    {{ student.name }}
+                                </option>
+                            {% endfor %} </datalist>
 
                     </div>
+                    <select name="enrollment_id" id="course_id" class="form-select" required>
+    <option value="">Select Course</option>
 
-                    <!-- course name -->
-                    <div class="mb-3">
-                          <label for="course_name" class="form-label">Course Name</label>
-                           <input type="text"
-                                  name="course_name"
-                                  id="course_name"
-                                  class="form-control"
-                                  readonly>
+</select>
 
-
-                                 <datalist id="courseList">
-                                        {% for course in courses %}
-                                    <option value="{{ course.course_name }}"
-                                            data-course-id="{{ course.course_id }}">
-                                    </option>
-                                         {% endfor %}
-                                 </datalist>
-
-                    </div>
 
 
                     <!-- Payment Date -->
@@ -197,29 +182,39 @@
 <script>
 document.getElementById("student_name").addEventListener("input", function () {
 
-    const studentName = this.value.trim();
-    const options = document.querySelectorAll("#studentList option");
+    let name = this.value.trim();
+    let courseDropdown = document.getElementById("course_id");
 
-    let studentId = "";
+    courseDropdown.innerHTML =
+        '<option value="">Select Course</option>';
 
-    options.forEach(function(option) {
-        if (option.value === studentName) {
-            studentId = option.dataset.studentId;
-        }
-    });
-
-    const courseInput = document.getElementById("course_name");
-
-    courseInput.value = "";
-
-    if (!studentId) {
+    if (name.length < 2) {
         return;
     }
 
-    fetch(`/get-student-course/?student_id=${studentId}`)
+    fetch("{% url 'get_student_courses' %}?name=" + encodeURIComponent(name))
         .then(response => response.json())
         .then(data => {
-            courseInput.value = data.course_name;
+
+            courseDropdown.innerHTML =
+                '<option value="">Select Course</option>';
+
+            data.forEach(function (item) {
+
+                let option = document.createElement("option");
+
+                // IMPORTANT
+                option.value = item.enrollment_id;
+
+                // Course name കാണിക്കും
+                option.textContent = item.course_name;
+
+                courseDropdown.appendChild(option);
+            });
+
+        })
+        .catch(error => {
+            console.error("Course loading error:", error);
         });
 });
 </script>
