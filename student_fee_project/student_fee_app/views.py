@@ -1,59 +1,10 @@
 
+from django.contrib.auth import authenticate, login, logout
 
 from decimal import Decimal
-
 from django.db.models.aggregates import Sum
 from django.forms import models
 from django.shortcuts import redirect, render,get_object_or_404
-<<<<<<< HEAD
-from django.http import HttpResponse
-from .models import  Course, Payment,Student_details, Fee
-from django .views import View
-from django. views.generic import ListView, DetailView
-
-
-def add(request):
-    return render(request, "add_student.html")
-
-def home(request):
-    return render(request, "home.html")
-
-def addstudent(request):
-    courses = Course.objects.all()
-    if request.method == "POST":
-
-        name = request.POST['name']
-        phone = request.POST['phone']
-        installment = request.POST['installment']
-        division = request.POST['division']
-        course_name = request.POST['course_name']
-        course_fee = request.POST['course_fee']
-        duration = request.POST['duration']
-        down_payment = request.POST['down_payment']
-        payment_date = request.POST['payment_date']
-        courses = Course.objects.create(
-                
-                course_name=course_name,
-                course_fee=course_fee,
-                duration=duration,
-                down_payment=down_payment
-            )
-        student = Student_details.objects.create(name=name, phone=phone, course_id=courses, division=division, installment=installment)
-        balance = float(course_fee) - float(down_payment)
-        if float(down_payment) >0:
-            status = "Paid"
-        else:
-            status = "Pending"
-        Fee.objects.create(
-            student_id=student,
-            course_id=courses,
-            total_fee=courses.course_fee,
-            payment_date=payment_date,
-            status=status,
-            amount=down_payment,
-            balance=balance
-
-=======
 from django.http import HttpResponse, JsonResponse
 from .models import  Course, Payment,Student_details, Fee ,Enrollment
 from django .views import View
@@ -196,13 +147,8 @@ def addstudent(request):
             payment_date=payment_date,
             amount=down_payment,
             balance=balance
->>>>>>> 9d95bd9 (add models.py and edit views.py)
         )
-        return redirect('home')  # Redirect to the same page after submission
 
-<<<<<<< HEAD
-    
-=======
         # Save Down Payment
         if down_payment > 0:
 
@@ -215,7 +161,6 @@ def addstudent(request):
             )
 
         return redirect("home")
->>>>>>> 9d95bd9 (add models.py and edit views.py)
 
     return render(
         request,
@@ -223,28 +168,14 @@ def addstudent(request):
         {"courses": courses}
     )
 def payment(request):
-<<<<<<< HEAD
-    students = Student_details.objects.all()
-    return render(request, "payment_form.html", {"students": students})
-=======
     return render(request, "payment_form.html")
->>>>>>> 9d95bd9 (add models.py and edit views.py)
 
 def addfee(request):
+    students = Student_details.objects.all()
+    courses = Course.objects.all()
 
     if request.method == "POST":
 
-<<<<<<< HEAD
-        student_id = request.POST.get('student_id')
-        payment_date = request.POST.get('payment_date')
-        amount = Decimal(request.POST.get('amount'))
-        student = get_object_or_404(Student_details, student_id=student_id)
-        Payment.objects.create(student_id=student, payment_date=payment_date, payment_amount=amount)
-        course = student.course_id
-        total_fee = course.course_fee
-        fee = Fee.objects.filter(
-            student_id=student).first()
-=======
         enrollment_id=request.POST.get("enrollment_id")
         # course_id=request.POST.get("course_id")
         payment_date = request.POST.get("payment_date")
@@ -320,60 +251,31 @@ def addfee(request):
             enrollment.status = "Paid"
         else:
             enrollment.status = "Pending"
->>>>>>> 9d95bd9 (add models.py and edit views.py)
 
         enrollment.save()
 
         # Update existing Fee
         if fee:
-<<<<<<< HEAD
-=======
 
             fee.total_fee = total_fee
->>>>>>> 9d95bd9 (add models.py and edit views.py)
             fee.amount = amount
-
-            fee.balance = total_fee - fee.amount
-            if fee.balance <= 0:
-                fee.balance = Decimal('0')
-                fee.status = "closed"
-            elif fee.amount > 0:
-                fee.status = "Paid"
-            else:
-                fee.status = "Pending"
-
+            fee.balance = balance
             fee.payment_date = payment_date
-
+            fee.due_date = due_date
             fee.save()
 
         # Create Fee
         else:
-            balance = total_fee - amount
-
-            if amount <= 0:
-                balance = total_fee
-                status = "Pending"
-            elif balance <= 0:
-                balance = Decimal('0')
-                status = "closed"
-            else:
-                status = "Pending"
 
             Fee.objects.create(
                 enrollment=enrollment,
                 total_fee=total_fee,
+                due_date=due_date,
                 payment_date=payment_date,
-                status=status,
                 amount=amount,
                 balance=balance
             )
 
-<<<<<<< HEAD
-        return redirect('fee_details')
-
-    
-
-=======
         return redirect("fee_details")
 
     return render(
@@ -443,20 +345,12 @@ def editcourse(request, course_id):
 
 
 
->>>>>>> 9d95bd9 (add models.py and edit views.py)
 class StudentListView(ListView):
     model = Student_details
     template_name = "student_details.html"
     context_object_name = "students"
 
     def get_queryset(self):
-<<<<<<< HEAD
-        return Student_details.objects.select_related(
-            "course_id"
-        ).order_by("student_id")
-
-
-=======
 
         query = self.request.GET.get("q", "").strip()
         division = self.request.GET.get("division", "").strip()
@@ -560,16 +454,30 @@ class StudentListView(ListView):
                     student.display_status = "Pending"
 
         return students
->>>>>>> 9d95bd9 (add models.py and edit views.py)
 class CourseListView(ListView):
 
     model = Course
     template_name = "course_details.html"
     context_object_name = "courses"
 
+    # def get_queryset(self):
+    #     return Course.objects.all().order_by("course_id")
+
     def get_queryset(self):
-        return Course.objects.all().order_by("course_id",)
-    
+        query = self.request.GET.get("q", "").strip()
+
+        courses = Course.objects.all()
+
+        if query:
+            courses = courses.filter(
+                course_name__icontains=query
+            ) | courses.filter(
+                duration__icontains=query
+            ) | courses.filter(
+                course_fee__icontains=query
+            )
+
+        return courses.order_by("course_id")
     
 class FeeListView(ListView):
 
@@ -577,13 +485,8 @@ class FeeListView(ListView):
     template_name = "fee_details.html"
     context_object_name = "fees"
 
+
     def get_queryset(self):
-<<<<<<< HEAD
-        return Fee.objects.select_related(
-            "student_id",
-            "course_id"
-        ).order_by("fee_id")
-=======
         query = self.request.GET.get("q", "").strip()
         status = self.request.GET.get("status", "").strip()
 
@@ -592,8 +495,36 @@ class FeeListView(ListView):
     "enrollment__student",
     "enrollment__course"
         )
->>>>>>> 9d95bd9 (add models.py and edit views.py)
 
+        if query:
+            month_numbers = {
+                "january": 1,
+                "february": 2,
+                "march": 3,
+                "april": 4,
+                "may": 5,
+                "june": 6,
+                "july": 7,
+                "august": 8,
+                "september": 9,
+                "october": 10,
+                "november": 11,
+                "december": 12,
+            }
+
+            month = month_numbers.get(query.lower())
+
+            if month:
+                fees = fees.filter(payment_date__month=month)
+            else:
+                fees = fees.filter(
+                    student_id__name__icontains=query
+                )
+
+        if status:
+            fees = fees.filter(status=status)
+
+        return fees.order_by("fee_id")
 class PaymentDetailView(ListView):
     model = Payment
     template_name = "payment_date.html"
@@ -602,11 +533,6 @@ class PaymentDetailView(ListView):
     def get_queryset(self):
         student_id = self.kwargs["student_id"]
 
-<<<<<<< HEAD
-        return Payment.objects.filter(
-            student_id=student_id
-        ).order_by("payment_date")
-=======
         enrollment = Enrollment.objects.filter(
             student_id=student_id
         ).first()
@@ -617,26 +543,9 @@ class PaymentDetailView(ListView):
         payments = Payment.objects.filter(
             enrollment=enrollment
         ).order_by("payment_date", "id")
->>>>>>> 9d95bd9 (add models.py and edit views.py)
 
+        installment_number = 0
 
-<<<<<<< HEAD
-def count(request):
- 
- 
- total_students = Student_details.objects.count()
- total_fees = Fee.objects.aggregate(total=Sum('total_fee'))['total'] or 0
- pending_fees = Fee.objects.aggregate(total=Sum('balance'))['total'] or 0
-#  collected_fees = Fee.objects.filter(status='Paid').aggregate(total=Sum('amount'))['total'] or 0
- collected_fees = Fee.objects.aggregate(
-        total=Sum('amount')
-    )['total'] or 0
-
- return render(request, "home.html", {"total_students": total_students,
-                                         "total_fees": total_fees,
-                                           "pending_fees": pending_fees, 
-                                           "collected_fees": collected_fees})
-=======
         for payment in payments:
             if payment.payment_type.lower() == "installment":
                 installment_number += 1
@@ -691,7 +600,8 @@ def count(request):
 
         if balance < 0:
             balance = Decimal("0")
-
+        monthly_installment = (enrollment.course.course_fee - down_payment) / enrollment.installment
+          
         context["student"] = student
         context["enrollment"] = enrollment
         context["fee"] = fee
@@ -699,6 +609,7 @@ def count(request):
         context["down_payment"] = down_payment
         context["installment_paid"] = installment_paid
         context["balance"] = balance
+        context["monthly_installment"] = monthly_installment
 
         return context
 def student_details(request):
@@ -736,6 +647,11 @@ def get_student_courses(request):
         })
 
     return JsonResponse(data, safe=False)
+def search_students(request):
+    query = request.GET.get("q", "").strip()
 
+    students = Student_details.objects.filter(
+        name__istartswith=query
+    ).values("name").distinct()
 
->>>>>>> 9d95bd9 (add models.py and edit views.py)
+    return JsonResponse(list(students), safe=False)
