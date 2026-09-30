@@ -21,10 +21,7 @@ urlpatterns = [
    path('payment_details/<int:student_id>/',views.PaymentDetailView.as_view(),name='payment_details'),
     path('addfee', views.addfee, name='addfee'),
     path('add_course/', views.add_course, name='add_course'),
-    path(
-    "get-student-courses/",
-    views.get_student_courses,
-    name="get_student_courses"),
+    path("get-student-courses/",views.get_student_courses,name="get_student_courses"),
     path('editstudent/<int:student_id>/', views.editstudent, name='editstudent'),
     path('editcourse/<int:course_id>/', views.editcourse, name='editcourse'),
 
