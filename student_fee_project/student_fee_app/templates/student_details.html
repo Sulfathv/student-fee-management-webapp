@@ -39,16 +39,7 @@
 
     
 
-     <!-- <div class="col-md-2">
-        <select class="form-select" aria-label="Default select example" style="width: 200px; margin-left: 350px; margin-top: 20px;" name="division" id="division" onchange="this.form.submit()">
-            <option selected>Filter by division</option>
-            <option value="Acc">Acc</option>
-            <option value="Software">Software</option>
-            <option value="Multi Media">Multi Media</option>
-            <option value="CAD">CAD</option>
-        </select>
-    </div> -->
-
+    </form>
    
     </section>
 
@@ -156,20 +147,10 @@
 
                     <div class="mb-3">
                         <label class="form-label">Course</label>
-
-                        <select name="course_id"
-                                class="form-select">
-
-                            {% for course in courses %}
-                                <option value="{{ course.course_id }}"
-                                    {% if student.course_id.course_id == course.course_id %}
-                                        selected
-                                    {% endif %}>
-                                    {{ course.course_name }}
-                                </option>
-                            {% endfor %}
-
-                        </select>
+                        <input type="text"
+                                class="form-control"
+                                value="{{ student.course_id.course_name }}"
+                                readonly>
                     </div>
 
                 </div>

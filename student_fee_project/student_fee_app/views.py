@@ -303,6 +303,8 @@ def add_course(request):
 
     return render(request, "add_course.html")
 
+
+
 def editstudent(request, student_id):
     student = get_object_or_404(
         Student_details,
@@ -310,6 +312,8 @@ def editstudent(request, student_id):
     )
 
     if request.method == "POST":
+        print("POST DATA:", request.POST)
+
         student.name = request.POST.get("name")
         student.phone = request.POST.get("phone")
         student.division = request.POST.get("division")
@@ -322,6 +326,8 @@ def editstudent(request, student_id):
             )
 
         student.save()
+
+        print("UPDATED PHONE:", student.phone)
 
         return redirect("student_details")
 

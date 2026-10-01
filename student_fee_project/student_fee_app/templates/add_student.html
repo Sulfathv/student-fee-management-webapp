@@ -141,6 +141,14 @@
            id="down_payment"
            required>
 
+    <!-- remaining amount -->
+    <label class="lab">Remaining Amount:</label>
+
+    <input type="number"
+           name="remaining_amount"
+           id="remaining_amount"
+           readonly>
+
     <!-- Payment Date -->
     <label class="lab">Payment Date:</label>
 
@@ -189,6 +197,21 @@ function courseDetails() {
     // Division automatic
     // document.getElementById("division").value = division || "";
 }
+
+function calculateRemaining() {
+    let courseFee = parseFloat(document.getElementById("course_fee").value) || 0;
+    let downPayment = parseFloat(document.getElementById("down_payment").value) || 0;
+
+    let remaining = courseFee - downPayment;
+
+    if (remaining < 0) {
+        remaining = 0;
+    }
+
+    document.getElementById("remaining_amount").value = remaining.toFixed(2);
+}
+
+document.getElementById("down_payment").addEventListener("input", calculateRemaining);
 
 </script>
 
