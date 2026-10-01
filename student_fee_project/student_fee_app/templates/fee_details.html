@@ -53,7 +53,14 @@
             <tr>
             {% for fee in fees %}
                 <td>{{ fee.fee_id }}</td>
-                <td> {{ fee.enrollment.student.name }}</td>
+                <td>
+                {% if fee.enrollment and fee.enrollment.student %}
+    <a href="{% url 'payment_details' fee.enrollment.student.student_id %}"
+       style="text-decoration:none; color:#160101">
+        {{ fee.enrollment.student.name }}
+    </a>
+    {% endif %}
+</td>
                 <td>{{ fee.enrollment.course.course_name }}</td>
               
                 <td>{{ fee.due_date|date:"d-m-Y" }}</td>

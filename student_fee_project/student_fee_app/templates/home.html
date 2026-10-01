@@ -75,7 +75,7 @@
             <th>Fee ID</th>
             <th>Student Name</th>
             <th>Course Name</th>
-           
+            <th>Due Date</th>
             <th>Payment Date</th>
             
             <th>Amount Paid</th>
@@ -97,6 +97,7 @@
                      {% if fee.enrollment and fee.enrollment.course %} 
                     {{ fee.enrollment.course.course_name }} 
                 {% endif %}</td>
+                 <td>{{ fee.due_date|date:"d-m-Y" }}</td>
                
                 <td>{{ fee.payment_date }}</td>
               
