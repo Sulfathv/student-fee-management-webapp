@@ -63,7 +63,7 @@ def home(request):
     fees = Fee.objects.select_related(
         "enrollment__student",
         "enrollment__course"
-    ).order_by("-payment_date")
+    ).order_by("fee_id")
 
     return render(request, "home.html", {
         "total_students": total_students,
@@ -294,11 +294,15 @@ def add_course(request):
         course_name = request.POST.get("course_name")
         duration = request.POST.get("duration")
         course_fee = request.POST.get("course_fee")
+        division = request.POST.get("division")
+
+        
 
         Course.objects.create(
             course_name=course_name,
             duration=duration,
-            course_fee=course_fee
+            course_fee=course_fee,
+            division=division
         )
 
         return redirect("course_details")
@@ -343,6 +347,7 @@ def editcourse(request, course_id):
         course.course_name = request.POST.get("course_name")
         course.course_fee = request.POST.get("course_fee")
         course.duration = request.POST.get("duration")
+        course.division = request.POST.get("division")
 
         course.save()
 
@@ -533,6 +538,9 @@ class FeeListView(ListView):
             fees = fees.filter(status=status)
 
         return fees.order_by("fee_id")
+
+   
+    
 class PaymentDetailView(ListView):
     model = Payment
     template_name = "payment_date.html"

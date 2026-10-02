@@ -62,29 +62,33 @@
     <!-- Course -->
     <label class="lab">Course Name:</label>
 
-    <select name="course_id"
-            id="course_id"
-            onchange="courseDetails()"
-            required
-            style="width: 290px; margin-left: 150px;
-                   border: 1px solid black;
-                   border-radius: 7px;
-                   height: 30px;">
+<input type="text"
+       name="course_name"
+       id="course_name"
+       list="courseList"
+       placeholder="Type course name"
+       autocomplete="off"
+       required
+       style="width: 290px;
+              margin-left: 150px;
+              border: 1px solid black;
+              border-radius: 7px;
+              height: 30px;">
 
-        <option value="">Select Course</option>
+              <input type="hidden"
+       name="course_id"
+       id="course_id">
 
-        {% for course in courses %}
-        <option value="{{ course.course_id }}"
+<datalist id="courseList">
+    {% for course in courses %}
+        <option value="{{ course.course_name }}"
+                data-id="{{ course.course_id }}"
                 data-fee="{{ course.course_fee }}"
                 data-duration="{{ course.duration }}"
                 data-division="{{ course.division }}">
-
-            {{ course.course_name }}
-
         </option>
-        {% endfor %}
-
-    </select>
+    {% endfor %}
+</datalist>
 
     <br>
 
@@ -100,9 +104,10 @@
                    border-radius: 7px;
                    height: 30px;">
         <option value="">Select division</option>
-        <option value="Acc">Acc</option>
-        <option value="Software">Software</option>
-        <option value="CAD">CAD</option>
+        <option value="A">Accounting</option>
+        <option value="B">Software</option>
+        <option value="C">Multimedia</option>
+        <option value="D">CAD</option>
         </select>
 
       
@@ -149,6 +154,14 @@
            id="remaining_amount"
            readonly>
 
+    <!-- Monthly Installment -->
+    <label class="lab">Monthly Installment Amount:</label>
+
+    <input type="number"
+           name="monthly_installment"
+           id="monthly_installment"
+           readonly>
+
     <!-- Payment Date -->
     <label class="lab">Payment Date:</label>
 
@@ -175,43 +188,76 @@
 
 <script>
 
+
+
+
 function courseDetails() {
+    let courseInput = document.getElementById("course_name");
+    let options = document.querySelectorAll("#courseList option");
 
-    let course = document.getElementById("course_id");
+    let typedCourse = courseInput.value.trim().toLowerCase();
+    let selectedCourse = null;
 
-    let selected = course.options[course.selectedIndex];
+    options.forEach(function(option) {
+        if (option.value.trim().toLowerCase() === typedCourse) {
+            selectedCourse = option;
+        }
+    });
 
-    let fee = selected.getAttribute("data-fee");
-    let duration = selected.getAttribute("data-duration");
-    let division = selected.getAttribute("data-division");
+    if (selectedCourse) {
+        document.getElementById("course_id").value =
+            selectedCourse.getAttribute("data-id");
 
-    // Course Fee automatic
-    document.getElementById("course_fee").value = fee || "";
+        document.getElementById("course_fee").value =
+            selectedCourse.getAttribute("data-fee") || "";
 
-    // Duration automatic
-    document.getElementById("duration").value = duration || "";
+        document.getElementById("duration").value =
+            selectedCourse.getAttribute("data-duration") || "";
 
-    // Installment = Duration
-    document.getElementById("installment").value = duration || "";
+        document.getElementById("installment").value =
+            selectedCourse.getAttribute("data-duration") || "";
 
-    // Division automatic
-    // document.getElementById("division").value = division || "";
+        document.getElementById("division").value =
+            selectedCourse.getAttribute("data-division") || "";
+    }
 }
 
-function calculateRemaining() {
-    let courseFee = parseFloat(document.getElementById("course_fee").value) || 0;
-    let downPayment = parseFloat(document.getElementById("down_payment").value) || 0;
+document.getElementById("course_name")
+    .addEventListener("input", courseDetails);
 
+
+
+function calculateRemaining() {
+    let courseFee =
+        parseFloat(document.getElementById("course_fee").value) || 0;
+
+    let downPayment =
+        parseFloat(document.getElementById("down_payment").value) || 0;
+
+    let installment =
+        parseFloat(document.getElementById("installment").value) || 0;
+
+    // Remaining amount
     let remaining = courseFee - downPayment;
 
     if (remaining < 0) {
         remaining = 0;
     }
 
-    document.getElementById("remaining_amount").value = remaining.toFixed(2);
+    document.getElementById("remaining_amount").value =
+        remaining.toFixed(2);
+
+    let monthlyAmount = remaining / installment;
+
+document.getElementById("monthly_installment").value =
+    Math.round(monthlyAmount);
 }
 
-document.getElementById("down_payment").addEventListener("input", calculateRemaining);
+document.getElementById("down_payment")
+    .addEventListener("input", calculateRemaining);
+
+document.getElementById("installment")
+    .addEventListener("input", calculateRemaining);
 
 </script>
 

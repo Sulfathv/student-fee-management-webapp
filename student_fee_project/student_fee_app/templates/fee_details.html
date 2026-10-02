@@ -50,8 +50,9 @@
             <th>Amount Paid</th>
             <th>Balance</th>
             </tr>
-            <tr>
+            
             {% for fee in fees %}
+            <tr>
                 <td>{{ fee.fee_id }}</td>
                 <td>
                 {% if fee.enrollment and fee.enrollment.student %}
@@ -71,8 +72,9 @@
             <tr>
             {% empty %}
                 <td colspan="9">No fees found.</td>
-            {% endfor %}
             </tr>
+            {% endfor %}
+            
     </table>
     <!-- Add Payment Modal -->
 

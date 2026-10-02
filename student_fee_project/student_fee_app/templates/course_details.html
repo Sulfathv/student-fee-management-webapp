@@ -47,13 +47,14 @@
            <th>Course Fee</th>
            
             <th>Duration</th>
+            <th></th>
        </tr>
             {% for course in courses %}
         <tr>
             <td>{{ course.course_id }}</td>
             <td>{{ course.course_name|upper }}</td>
             <td>{{ course.course_fee }}</td>
-            <td>{{ course.duration }}</td>
+            <td>{{ course.duration }}m</td>
 
             <td>
                 <button type="button"
@@ -102,6 +103,38 @@
                                value="{{ course.course_name }}"
                                required>
                     </div>
+
+                    <div class="mb-3">
+    <label class="form-label">Division</label>
+
+    <select name="division"
+            class="form-control"
+            required>
+
+        <option value="">Select Division</option>
+
+        <option value="A"
+            {% if course.division == "A" %}selected{% endif %}>
+            Accounting
+        </option>
+
+        <option value="B"
+            {% if course.division == "B" %}selected{% endif %}>
+            Software
+        </option>
+
+        <option value="C"
+            {% if course.division == "C" %}selected{% endif %}>
+            Multimedia
+        </option>
+
+        <option value="D"
+            {% if course.division == "D" %}selected{% endif %}>
+            CAD
+        </option>
+
+    </select>
+</div>
 
 
                     <div class="mb-3">
@@ -199,6 +232,24 @@
                                id="course_name"
                                class="form-control"
                                required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="division" class="form-label">
+                            Division
+                        </label>
+
+                        <select type="text"
+                                name="division"
+                                id="division"
+                                class="form-control"
+                                required>
+                            <option value="">Select Division</option>
+                            <option value="A">Accounting</option>
+                            <option value="B">Software</option>
+                            <option value="C">Multimedia</option>
+                            <option value="D">CAD</option>
+                        </select>
                     </div>
 
                     <div class="mb-3">
