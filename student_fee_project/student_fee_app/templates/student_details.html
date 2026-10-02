@@ -78,7 +78,21 @@
                     <td>{{ student.phone }}</td>
                     <td>{{ student.course_id.course_name }}</td>
                     <td>{{ student.course_id.course_fee }}</td>
-                    <td>{{ student.division }}</td>
+                    <!-- <td>{{ student.division }}</td> -->
+
+                    <td>
+                        {% if student.division == "A" %}
+                            Accounting
+                        {% elif student.division == "B" %}
+                            Software
+                        {% elif student.division == "C" %}
+                            Multimedia
+                        {% elif student.division == "D" %}
+                            CAD
+                        {% else %}
+                            {{ student.division }}
+                        {% endif %}
+                    </td>
                     <td>{{ student.display_installment }}</td>
 
                     <td>{{ student.display_status  }}</td>
