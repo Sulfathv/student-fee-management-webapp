@@ -6,12 +6,14 @@ from django.db.models.aggregates import Sum
 from django.forms import models
 from django.shortcuts import redirect, render,get_object_or_404
 from django.http import HttpResponse, JsonResponse
+from django.template import context
 from .models import  Course, Payment,Student_details, Fee ,Enrollment
 from django .views import View
 from django. views.generic import ListView, DetailView
 from django.db.models import Count,Q
 from datetime import date
 from django.http import JsonResponse
+from dateutil.relativedelta import relativedelta
 
 
 def login_view(request):
@@ -582,12 +584,15 @@ class PaymentDetailView(ListView):
             context["down_payment"] = Decimal("0")
             context["installment_paid"] = Decimal("0")
             context["balance"] = Decimal("0")
+            context["monthly_installment"] = Decimal("0")
+            context["installment_rows"] = []
             return context
 
         fee = Fee.objects.filter(
             enrollment=enrollment
         ).first()
 
+        # Installment payments മാത്രം
         installment_paid = Payment.objects.filter(
             enrollment=enrollment,
             payment_type__iexact="Installment"
@@ -595,19 +600,94 @@ class PaymentDetailView(ListView):
             total=Sum("payment_amount")
         )["total"] or Decimal("0")
 
+        # Down payment Enrollment-ൽ നിന്ന്
         down_payment = enrollment.down_payment or Decimal("0")
 
         total_paid = down_payment + installment_paid
 
+        # Total fee
         if fee:
-            balance = fee.total_fee - total_paid
+            total_fee = fee.total_fee
         else:
-            balance = enrollment.course.course_fee - total_paid
+            total_fee = enrollment.course.course_fee
+
+        # Balance
+        balance = total_fee - total_paid
 
         if balance < 0:
             balance = Decimal("0")
-        monthly_installment = (enrollment.course.course_fee - down_payment) / enrollment.installment
-          
+
+        # Installment count
+        installment_count = enrollment.installment or 0
+
+        # Down payment minus ചെയ്ത ശേഷമുള്ള amount
+        remaining_fee = total_fee - down_payment
+
+        # Monthly installment
+        if installment_count > 0:
+            monthly_installment = (
+                remaining_fee / installment_count
+            ).quantize(Decimal("0.01"))
+        else:
+            monthly_installment = Decimal("0")
+
+        # ==========================================
+        # DOWN PAYMENT + ALL INSTALLMENTS
+        # ==========================================
+
+        installment_rows = []
+
+    
+
+        down_payment_payment = Payment.objects.filter(
+            enrollment=enrollment,
+            payment_type__iexact="Down Payment"
+        ).order_by("payment_date").first()
+        installment_rows.append({
+            "number": "Down Payment",
+            "payment": down_payment_payment,
+            "amount": down_payment,
+            "due_date": None,
+            "payment_date": (down_payment_payment.payment_date if down_payment_payment else None),
+            "is_down_payment": True
+        })
+        installment_payments = list(Payment.objects.filter(
+            enrollment=enrollment,
+            payment_type__iexact="Installment"
+        ).order_by("payment_date", "id"))
+
+        # Installments
+        for number in range(1, installment_count + 1):
+
+            if number <= len(installment_payments):
+                payment = installment_payments[number - 1]
+            else:
+                payment = None
+
+            if fee and fee.due_date:
+             installment_due_date = (
+            fee.due_date + relativedelta(months=number - 1)
+           )
+            else:
+             installment_due_date = None
+
+
+            installment_rows.append({
+                "number": number,
+                "payment": payment,
+                "amount": (
+                    payment.payment_amount
+                    if payment
+                    else Decimal("0")
+                ),
+                "due_date": installment_due_date,
+                "payment_date":( 
+                            payment.payment_date  
+                            if payment else None),
+                "is_down_payment": False
+            })
+
+        # Context
         context["student"] = student
         context["enrollment"] = enrollment
         context["fee"] = fee
@@ -616,8 +696,67 @@ class PaymentDetailView(ListView):
         context["installment_paid"] = installment_paid
         context["balance"] = balance
         context["monthly_installment"] = monthly_installment
+        context["installment_rows"] = installment_rows
 
         return context
+    # def get_context_data(self, **kwargs):
+    #     context = super().get_context_data(**kwargs)
+
+    #     student_id = self.kwargs["student_id"]
+
+    #     student = Student_details.objects.get(
+    #         student_id=student_id
+    #     )
+
+    #     enrollment = Enrollment.objects.filter(
+    #         student=student
+    #     ).first()
+
+    #     if not enrollment:
+    #         context["student"] = student
+    #         context["enrollment"] = None
+    #         context["fee"] = None
+    #         context["paid"] = Decimal("0")
+    #         context["down_payment"] = Decimal("0")
+    #         context["installment_paid"] = Decimal("0")
+    #         context["balance"] = Decimal("0")
+    #         context["monthly_installment"] = Decimal("0")
+    #         return context
+
+    #     fee = Fee.objects.filter(
+    #         enrollment=enrollment
+    #     ).first()
+
+    #     installment_paid = Payment.objects.filter(
+    #         enrollment=enrollment,
+    #         payment_type__iexact="Installment"
+    #     ).aggregate(
+    #         total=Sum("payment_amount")
+    #     )["total"] or Decimal("0")
+
+    #     down_payment = enrollment.down_payment or Decimal("0")
+
+    #     total_paid = down_payment + installment_paid
+
+    #     if fee:
+    #         balance = fee.total_fee - total_paid
+    #     else:
+    #         balance = enrollment.course.course_fee - total_paid
+
+    #     if balance < 0:
+    #         balance = Decimal("0")
+    #     monthly_installment = (enrollment.course.course_fee - down_payment) / enrollment.installment
+          
+    #     context["student"] = student
+    #     context["enrollment"] = enrollment
+    #     context["fee"] = fee
+    #     context["paid"] = total_paid
+    #     context["down_payment"] = down_payment
+    #     context["installment_paid"] = installment_paid
+    #     context["balance"] = balance
+    #     context["monthly_installment"] = monthly_installment
+
+    #     return context
 def student_details(request):
     query = request.GET.get('q', '').strip()
 
