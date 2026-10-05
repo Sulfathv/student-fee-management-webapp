@@ -291,6 +291,7 @@ def addfee(request):
 
 def add_course(request):
     if request.method == "POST":
+        c_reg = request.POST.get("c_reg")
         course_name = request.POST.get("course_name")
         duration = request.POST.get("duration")
         course_fee = request.POST.get("course_fee")
@@ -299,6 +300,7 @@ def add_course(request):
         
 
         Course.objects.create(
+            c_reg=c_reg,
             course_name=course_name,
             duration=duration,
             course_fee=course_fee,
@@ -319,7 +321,7 @@ def editstudent(request, student_id):
 
     if request.method == "POST":
         print("POST DATA:", request.POST)
-
+        student.student_reg=request.POST.get("student_reg")
         student.name = request.POST.get("name")
         student.phone = request.POST.get("phone")
         student.division = request.POST.get("division")
@@ -344,6 +346,7 @@ def editcourse(request, course_id):
     course = get_object_or_404(Course, course_id=course_id)
 
     if request.method == "POST":
+        course.c_reg=request.POST.get("c_reg")
         course.course_name = request.POST.get("course_name")
         course.course_fee = request.POST.get("course_fee")
         course.duration = request.POST.get("duration")

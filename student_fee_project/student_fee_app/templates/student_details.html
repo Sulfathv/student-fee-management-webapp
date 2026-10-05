@@ -55,6 +55,7 @@
     <table class="table table-striped" id="studentTable" style="border-collapse: collapse; width: 70%; border: 1px solid #160101; text-align: center; background-color: #f6f6f7; margin-left: 350px; margin-top: 20px;" >
         <thead>
             <tr>
+                <th>Index</th>
                 <th>Student ID</th>
                 <th>Name</th>
                 <th>Phone</th>
@@ -73,7 +74,8 @@
                
                
                 <tr>
-                    <td>{{ student.student_id }}</td>
+                    <td>{{ forloop.counter }}</td>
+                    <td>{{ student.student_reg }}</td>
                     <td> <a href="{% url 'payment_details' student.student_id %}" style=" text-decoration:none; color:#160101">{{ student.name|upper }}</a></td>
                     <td>{{ student.phone }}</td>
                     <td>{{ student.course_id.course_name }}</td>
@@ -131,6 +133,14 @@
                 {% csrf_token %}
 
                 <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Student ID</label>
+                        <input type="text"
+                               name="student_reg"
+                               class="form-control"
+                               value="{{ student.student_reg }}"
+                               required>
+                    </div>
 
                     <div class="mb-3">
                         <label class="form-label">Student Name</label>
