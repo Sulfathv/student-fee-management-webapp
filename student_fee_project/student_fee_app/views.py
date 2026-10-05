@@ -1,4 +1,3 @@
-
 from django.contrib.auth import authenticate, login, logout
 
 from decimal import Decimal
@@ -88,7 +87,7 @@ def addstudent(request):
     courses = Course.objects.all()
 
     if request.method == "POST":
-
+        student_reg = request.POST.get("student_reg")
         name = request.POST.get("name")
         phone = request.POST.get("phone")
         course_id = request.POST.get("course_id")
@@ -123,6 +122,7 @@ def addstudent(request):
 
         # Create Student
         student=Student_details.objects.create(
+            student_reg=student_reg,
             name=name,
             phone=phone,
             course_id=course,
@@ -356,8 +356,6 @@ def editcourse(request, course_id):
     return redirect("course_details")
 
 
-
-
 class StudentListView(ListView):
     model = Student_details
     template_name = "student_details.html"
@@ -494,19 +492,20 @@ class CourseListView(ListView):
     
 class FeeListView(ListView):
 
-    model = Fee
+    model = Payment
     template_name = "fee_details.html"
     context_object_name = "fees"
-
 
     def get_queryset(self):
         query = self.request.GET.get("q", "").strip()
         status = self.request.GET.get("status", "").strip()
 
-        fees = Fee.objects.select_related(
+        payments = Payment.objects.filter(
+            enrollment__isnull=False
+        ).select_related(
             "enrollment",
-    "enrollment__student",
-    "enrollment__course"
+            "enrollment__student",
+            "enrollment__course"
         )
 
         if query:
@@ -528,19 +527,89 @@ class FeeListView(ListView):
             month = month_numbers.get(query.lower())
 
             if month:
-                fees = fees.filter(payment_date__month=month)
+                payments = payments.filter(
+                    payment_date__month=month
+                )
             else:
-                fees = fees.filter(
-                    student_id__name__icontains=query
+                payments = payments.filter(
+                    enrollment__student__name__icontains=query
                 )
 
         if status:
-            fees = fees.filter(status=status)
+            payments = payments.filter(
+                enrollment__student__status=status
+            )
 
-        return fees.order_by("fee_id")
+        payments = payments.order_by(
+            "enrollment_id",
+            "payment_date",
+            "id"
+        )
 
-   
-    
+        # Calculate balance and due date
+        running_paid = {}
+
+        for payment in payments:
+
+            enrollment = payment.enrollment
+
+            # Total course fee
+            fee = Fee.objects.filter(
+                enrollment=enrollment
+            ).first()
+
+            if fee:
+                total_fee = fee.total_fee
+                base_due_date = fee.due_date
+
+            else:
+                if enrollment and enrollment.course:
+                    total_fee = enrollment.course.course_fee
+                else:
+                    total_fee = Decimal("0")
+
+                base_due_date = None
+
+            # Previous paid amount
+            previous_paid = running_paid.get(
+                enrollment.id,
+                Decimal("0")
+            )
+
+            # Current payment
+            current_paid = previous_paid + payment.payment_amount
+
+            # Balance after this payment
+            balance = total_fee - current_paid
+
+            if balance < 0:
+                balance = Decimal("0")
+
+            payment.balance = balance
+
+            # Due date
+            if payment.payment_type.lower() == "down payment":
+
+                payment.due_date = None
+
+            else:
+
+                installment_number = payment.installment_number
+
+                if base_due_date and installment_number:
+                    payment.due_date = (
+                        base_due_date
+                        + relativedelta(
+                            months=installment_number - 1
+                        )
+                    )
+                else:
+                    payment.due_date = None
+
+            # Save running total
+            running_paid[enrollment.id] = current_paid
+
+        return payments
 class PaymentDetailView(ListView):
     model = Payment
     template_name = "payment_date.html"
@@ -707,64 +776,7 @@ class PaymentDetailView(ListView):
         context["installment_rows"] = installment_rows
 
         return context
-    # def get_context_data(self, **kwargs):
-    #     context = super().get_context_data(**kwargs)
-
-    #     student_id = self.kwargs["student_id"]
-
-    #     student = Student_details.objects.get(
-    #         student_id=student_id
-    #     )
-
-    #     enrollment = Enrollment.objects.filter(
-    #         student=student
-    #     ).first()
-
-    #     if not enrollment:
-    #         context["student"] = student
-    #         context["enrollment"] = None
-    #         context["fee"] = None
-    #         context["paid"] = Decimal("0")
-    #         context["down_payment"] = Decimal("0")
-    #         context["installment_paid"] = Decimal("0")
-    #         context["balance"] = Decimal("0")
-    #         context["monthly_installment"] = Decimal("0")
-    #         return context
-
-    #     fee = Fee.objects.filter(
-    #         enrollment=enrollment
-    #     ).first()
-
-    #     installment_paid = Payment.objects.filter(
-    #         enrollment=enrollment,
-    #         payment_type__iexact="Installment"
-    #     ).aggregate(
-    #         total=Sum("payment_amount")
-    #     )["total"] or Decimal("0")
-
-    #     down_payment = enrollment.down_payment or Decimal("0")
-
-    #     total_paid = down_payment + installment_paid
-
-    #     if fee:
-    #         balance = fee.total_fee - total_paid
-    #     else:
-    #         balance = enrollment.course.course_fee - total_paid
-
-    #     if balance < 0:
-    #         balance = Decimal("0")
-    #     monthly_installment = (enrollment.course.course_fee - down_payment) / enrollment.installment
-          
-    #     context["student"] = student
-    #     context["enrollment"] = enrollment
-    #     context["fee"] = fee
-    #     context["paid"] = total_paid
-    #     context["down_payment"] = down_payment
-    #     context["installment_paid"] = installment_paid
-    #     context["balance"] = balance
-    #     context["monthly_installment"] = monthly_installment
-
-    #     return context
+    
 def student_details(request):
     query = request.GET.get('q', '').strip()
 
@@ -808,3 +820,4 @@ def search_students(request):
     ).values("name").distinct()
 
     return JsonResponse(list(students), safe=False)
+    

@@ -41,7 +41,7 @@
     <table class="table table-striped" style=" border-collapse: collapse; width: 70%; border: 1px solid #160101; text-align: center;  background-color: #f9f9fa; margin-left: 350px; margin-top: 20px;" >
 
         <tr>
-            <th>Fee ID</th>
+            <th>Index</th>
             <th>Student Name</th>
             <th>Course Name</th>
             
@@ -53,7 +53,7 @@
             
             {% for fee in fees %}
             <tr>
-                <td>{{ fee.fee_id }}</td>
+                <td>{{ fee.id }}</td>
                 <td>
                 {% if fee.enrollment and fee.enrollment.student %}
     <a href="{% url 'payment_details' fee.enrollment.student.student_id %}"
@@ -62,11 +62,30 @@
     </a>
     {% endif %}
 </td>
-                <td>{{ fee.enrollment.course.course_name }}</td>
+                 <td>{% if fee.enrollment and fee.enrollment.course %}
+                    {{ fee.enrollment.course.course_name }}
+                     {% else %}
+                      -
+                   {% endif %}</td>
               
-                <td>{{ fee.due_date|date:"d-m-Y" }}</td>
-                <td>{{ fee.payment_date }}</td>
-                <td>{{ fee.amount }}</td>
+                  <td>
+        {% if fee.payment_type == "Down Payment" %}
+            -
+        {% elif fee.due_date %}
+            {{ fee.due_date|date:"M. j, Y" }}
+        {% else %}
+            -
+        {% endif %}
+    </td>
+
+                 <td>
+        {% if fee.payment_date %}
+            {{ fee.payment_date|date:"M. j, Y" }}
+        {% else %}
+            -
+        {% endif %}
+    </td>
+                <td>{{ fee.payment_amount }}</td>
                 <td>{{ fee.balance }}</td>
             </tr>
             <tr>
