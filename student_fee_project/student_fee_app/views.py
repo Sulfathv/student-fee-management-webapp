@@ -471,13 +471,15 @@ class CourseListView(ListView):
     template_name = "course_details.html"
     context_object_name = "courses"
 
-    # def get_queryset(self):
-    #     return Course.objects.all().order_by("course_id")
-
     def get_queryset(self):
         query = self.request.GET.get("q", "").strip()
 
-        courses = Course.objects.all()
+        courses = Course.objects.annotate(
+            student_count=Count(
+                "student_details",
+                distinct=True
+            )
+        )
 
         if query:
             courses = courses.filter(

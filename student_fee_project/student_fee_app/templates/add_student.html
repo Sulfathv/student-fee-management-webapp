@@ -147,20 +147,24 @@
            required>
 
     <!-- remaining amount -->
-    <label class="lab">Remaining Amount:</label>
+     <label class="lab">Remaining Amount:</label>
+     <input type="number"
+       name="remaining_amount"
+       id="remaining_amount"
+       step="0.01"
+       readonly>
 
-    <input type="number"
-           name="remaining_amount"
-           id="remaining_amount"
-           readonly>
+     <!-- Monthly Installment -->
+   <label class="lab">Monthly Installment Amount:</label>
+
+<input type="number"
+       name="monthly_installment"
+       id="monthly_installment"
+       step="0.01"
+       readonly>
 
     <!-- Monthly Installment -->
-    <label class="lab">Monthly Installment Amount:</label>
-
-    <input type="number"
-           name="monthly_installment"
-           id="monthly_installment"
-           readonly>
+    
 
     <!-- Payment Date -->
     <label class="lab">Payment Date:</label>
@@ -219,6 +223,8 @@ function courseDetails() {
 
         document.getElementById("division").value =
             selectedCourse.getAttribute("data-division") || "";
+
+        calculateRemaining();
     }
 }
 
@@ -228,37 +234,44 @@ document.getElementById("course_name")
 
 
 function calculateRemaining() {
-    let courseFee =
-        parseFloat(document.getElementById("course_fee").value) || 0;
 
-    let downPayment =
-        parseFloat(document.getElementById("down_payment").value) || 0;
+    let courseFee = parseFloat(
+        document.getElementById("course_fee").value
+    ) || 0;
 
-    let installment =
-        parseFloat(document.getElementById("installment").value) || 0;
+    let downPayment = parseFloat(
+        document.getElementById("down_payment").value
+    ) || 0;
 
-    // Remaining amount
+    let installment = parseInt(
+        document.getElementById("installment").value
+    ) || 0;
+
     let remaining = courseFee - downPayment;
 
     if (remaining < 0) {
         remaining = 0;
     }
 
+    let monthlyAmount = installment > 0
+        ? remaining / installment
+        : 0;
+
     document.getElementById("remaining_amount").value =
         remaining.toFixed(2);
 
-    let monthlyAmount = remaining / installment;
-
-document.getElementById("monthly_installment").value =
-    Math.round(monthlyAmount);
+    document.getElementById("monthly_installment").value =
+        installment > 0
+        ? monthlyAmount.toFixed(2)
+        : "";
 }
+
 
 document.getElementById("down_payment")
     .addEventListener("input", calculateRemaining);
 
 document.getElementById("installment")
     .addEventListener("input", calculateRemaining);
-
 </script>
 
 </body>

@@ -25,6 +25,7 @@
            type="search"
            name="q"
            id="searchInput"
+           onkeyup="searchCourses()"
            placeholder="Search"
            value="{{ query }}">
 
@@ -44,15 +45,31 @@
        <tr>
             <th>Course ID</th>
            <th>Course Name</th>
+           <th>Division</th>
+           <th>No. of Students</th>
            <th>Course Fee</th>
            
             <th>Duration</th>
             <th></th>
        </tr>
             {% for course in courses %}
-        <tr>
+        <tr class="courseRow">
             <td>{{ course.course_id }}</td>
             <td>{{ course.course_name|upper }}</td>
+            <td>
+                {% if course.division == "A" %}
+                    Accounting
+                {% elif course.division == "B" %}
+                    Software
+                {% elif course.division == "C" %}
+                    Multimedia
+                {% elif course.division == "D" %}
+                    CAD
+                {% else %}
+                    {{ course.division }}
+                {% endif %}
+            </td>
+            <td>{{ course.student_count }}</td>
             <td>{{ course.course_fee }}</td>
             <td>{{ course.duration }}m</td>
 
@@ -300,6 +317,32 @@
     </div>
 </div>
 
+<script>
+
+function searchCourses() {
+
+    let searchValue = document
+        .getElementById("searchInput")
+        .value
+        .toLowerCase()
+        .trim();
+
+    let rows = document.querySelectorAll(".courseRow");
+
+    rows.forEach(function(row) {
+
+        let rowText = row.innerText.toLowerCase();
+
+        if (rowText.includes(searchValue)) {
+            row.style.display = "";
+        } else {
+            row.style.display = "none";
+        }
+
+    });
+}
+
+</script>
 
 
      <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>

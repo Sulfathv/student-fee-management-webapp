@@ -19,15 +19,7 @@
         </div>
     
     
-    <div class="col-md-2">
-        <select class="form-select" aria-label="Default select example" style="width: 200px; margin-left: 650px; margin-top: -39px;" name="status" id="status" onchange="this.form.submit()">
-            <option selected>Filter by status</option>
-            <option value="Paid" {% if request.GET.status == "Paid" %}selected{% endif %}>Paid</option>
-            <option value="Pending" {% if request.GET.status == "Pending" %}selected{% endif %}>Pending</option>
-            <option value="closed" {% if request.GET.status == "closed" %}selected{% endif %}>Closed</option>
-        </select>
 
-    </div>
 
     
 
