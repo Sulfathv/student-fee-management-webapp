@@ -115,3 +115,13 @@ class Payment(models.Model):
 
     def __str__(self):
         return f"Payment for {self.enrollment.student.name} on {self.payment_date}"
+
+    class CourseOffer(models.Model):
+        offer_value = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        default=0
+    )
+
+    def __str__(self):
+        return f"{self.offer_value}%"

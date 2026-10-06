@@ -39,6 +39,41 @@
         <i class="fa-solid fa-plus"></i>ADD</button>
      
     </section>
+
+    <div class="card mb-3">
+    <div class="card-body">
+
+        <h5 class="card-title">Course Offer</h5>
+
+        <form method="POST" action="{% url 'update_offer' %}">
+            {% csrf_token %}
+
+            <div class="row align-items-end">
+
+                <div class="col-md-4">
+                    <label class="form-label">Common Offer (%)</label>
+
+                    <input type="number"
+                           name="offer_value"
+                           class="form-control"
+                           value="{{ offer }}"
+                           min="0"
+                           max="100"
+                           step="0.01">
+                </div>
+
+                <div class="col-md-2">
+                    <button type="submit"
+                            class="btn btn-primary">
+                        Apply Offer
+                    </button>
+                </div>
+
+            </div>
+        </form>
+
+    </div>
+</div>
     
 
     <table class="table table-striped" style=" border-collapse: collapse; width: 70%; border: 1px solid #160101; text-align: center;  background-color: #f9f9fa; margin-left: 350px; margin-top: 20px;" >
