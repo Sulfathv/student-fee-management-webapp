@@ -550,6 +550,7 @@ class FeeListView(ListView):
             "payment_date",
             "id"
         )
+        payments = list(payments)
 
         # Calculate balance and due date
         running_paid = {}
@@ -613,6 +614,13 @@ class FeeListView(ListView):
 
             # Save running total
             running_paid[enrollment.id] = current_paid
+        payments.sort(
+        key=lambda payment: (
+            payment.payment_date or date.min,
+            payment.id
+        ),
+        reverse=True
+    )
 
         return payments
 class PaymentDetailView(ListView):
@@ -698,7 +706,7 @@ class PaymentDetailView(ListView):
 
         if balance < 0:
             balance = Decimal("0")
-
+        is_closed=balance <=Decimal("0")
         # Installment count
         installment_count = enrollment.installment or 0
 
@@ -745,13 +753,27 @@ class PaymentDetailView(ListView):
                 payment = installment_payments[number - 1]
             else:
                 payment = None
-
             if fee and fee.due_date:
-             installment_due_date = (
-            fee.due_date + relativedelta(months=number - 1)
-           )
+        # Fee-ൽ due date ഉണ്ടെങ്കിൽ അത് ഉപയോഗിക്കുക
+             first_due_date = fee.due_date
             else:
-             installment_due_date = None
+        # Fee-ൽ due date ഇല്ലെങ്കിൽ
+        # current month-ന്റെ 10th date ഉപയോഗിക്കുക
+             today = date.today()
+             first_due_date = today.replace(day=10)
+
+        # ഓരോ installment-നും next month
+            installment_due_date = (
+            first_due_date + relativedelta(months=number - 1)
+    )
+
+
+        #     if fee and fee.due_date:
+        #      installment_due_date = (
+        #     fee.due_date + relativedelta(months=number - 1)
+        #    )
+        #     else:
+        #      installment_due_date = None
 
 
             installment_rows.append({
@@ -766,7 +788,8 @@ class PaymentDetailView(ListView):
                 "payment_date":( 
                             payment.payment_date  
                             if payment else None),
-                "is_down_payment": False
+                "is_down_payment": False,
+                "is_closed": is_closed and payment is None,
             })
 
         # Context
