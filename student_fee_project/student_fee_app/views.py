@@ -6,13 +6,14 @@ from django.forms import models
 from django.shortcuts import redirect, render,get_object_or_404
 from django.http import HttpResponse, JsonResponse
 from django.template import context
-from .models import  Course, Payment,Student_details, Fee ,Enrollment
+from .models import  Course, Payment,Student_details, Fee ,Enrollment, CourseOffer
 from django .views import View
 from django. views.generic import ListView, DetailView
 from django.db.models import Count,Q
 from datetime import date, timedelta
 from django.http import JsonResponse
 from dateutil.relativedelta import relativedelta
+from django.contrib import messages
 
 
 def login_view(request):
@@ -86,7 +87,26 @@ def addstudent(request):
 
     courses = Course.objects.all()
 
+    # Active common offer
+    offer = CourseOffer.objects.filter(
+        is_active=True
+    ).first()
+
+    # Show discounted fee in Add Student form
+    for c in courses:
+
+        if offer:
+            discount = (
+                c.course_fee * offer.offer_value
+            ) / Decimal("100")
+
+            c.final_fee = c.course_fee - discount
+
+        else:
+            c.final_fee = c.course_fee
+
     if request.method == "POST":
+
         student_reg = request.POST.get("student_reg")
         name = request.POST.get("name")
         phone = request.POST.get("phone")
@@ -104,8 +124,23 @@ def addstudent(request):
             course_id=course_id
         )
 
+        # -----------------------------
+        # COURSE FEE + OFFER
+        # -----------------------------
+
+        original_course_fee = course.course_fee
+
+        if offer:
+            discount = (
+                original_course_fee * offer.offer_value
+            ) / Decimal("100")
+
+            course_fee = original_course_fee - discount
+
+        else:
+            course_fee = original_course_fee
+
         # Course details
-        course_fee = course.course_fee
         duration = course.duration
 
         # Installment = total course duration
@@ -118,10 +153,10 @@ def addstudent(request):
             balance = Decimal("0")
             status = "Paid"
         else:
-          status = "Pending"
+            status = "Pending"
 
         # Create Student
-        student=Student_details.objects.create(
+        student = Student_details.objects.create(
             student_reg=student_reg,
             name=name,
             phone=phone,
@@ -131,6 +166,8 @@ def addstudent(request):
             division=division,
             status=status
         )
+
+        # Create Enrollment
         enrollment = Enrollment.objects.create(
             student=student,
             course=course,
@@ -140,12 +177,10 @@ def addstudent(request):
             status=status
         )
 
-
         # Create Fee
         Fee.objects.create(
-            enrollment=enrollment,   # if your Fee model requires Enrollment, see note below
+            enrollment=enrollment,
             total_fee=course_fee,
-            
             payment_date=payment_date,
             amount=down_payment,
             balance=balance
@@ -155,7 +190,7 @@ def addstudent(request):
         if down_payment > 0:
 
             Payment.objects.create(
-                enrollment=enrollment,   # if your Payment model requires Enrollment
+                enrollment=enrollment,
                 payment_date=payment_date,
                 payment_amount=down_payment,
                 payment_type="Down Payment",
@@ -494,6 +529,34 @@ class CourseListView(ListView):
             )
 
         return courses.order_by("course_id")
+    def get_context_data(self, **kwargs):
+     context = super().get_context_data(**kwargs)
+
+     offer = CourseOffer.objects.first()
+
+     if offer and offer.is_active:
+        offer_value = offer.offer_value
+        context["offer"] = offer_value
+        context["offer_active"] = True
+     else:
+        offer_value = Decimal("0")
+        context["offer"] = None
+        context["offer_active"] = False
+
+     for course in context["courses"]:
+
+        discount = (
+            course.course_fee * offer_value
+        ) / Decimal("100")
+
+        course.discount_amount = discount
+
+        course.final_fee = (
+            course.course_fee - discount
+        )
+
+     return context
+    
     
 class FeeListView(ListView):
 
@@ -908,4 +971,49 @@ def search_students(request):
     ).values("name").distinct()
 
     return JsonResponse(list(students), safe=False)
+
+def update_offer(request):
+
+    if request.method == "POST":
+
+        offer_value = request.POST.get("offer_value", 0)
+
+        # Checkbox checked ആണെങ്കിൽ "1", അല്ലെങ്കിൽ None
+        is_active = request.POST.get("is_active") == "1"
+
+        try:
+            offer_value = float(offer_value)
+
+            if offer_value < 0 or offer_value > 100:
+                messages.error(
+                    request,
+                    "Offer must be between 0% and 100%."
+                )
+                return redirect("course_details")
+
+            offer = CourseOffer.objects.first()
+
+            if offer:
+                offer.offer_value = offer_value
+                offer.is_active = is_active
+                offer.save()
+
+            else:
+                CourseOffer.objects.create(
+                    offer_value=offer_value,
+                    is_active=is_active
+                )
+
+            messages.success(
+                request,
+                "Common offer updated successfully."
+            )
+
+        except ValueError:
+            messages.error(
+                request,
+                "Please enter a valid offer."
+            )
+
+    return redirect("course_details")
     

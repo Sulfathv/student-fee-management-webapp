@@ -32,6 +32,11 @@ urlpatterns = [
     views.search_students,
     name="search_students"
 ),
+path(
+    "update-offer/",
+    views.update_offer,
+    name="update_offer"
+),
 
 
 ]

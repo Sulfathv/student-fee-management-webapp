@@ -13,6 +13,7 @@
     {% block content %}
      <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
 
+    
     <div style="margin-left: 350px; margin-top:140px;">
     
     <h3> Course Information</h3>
@@ -35,45 +36,95 @@
     </form>
      
         <button class="btn btn-outline-primary" type="button" data-bs-toggle="modal" data-bs-target="#addCourseModal"
-        style="width: 100px; border-radius: 10px; border: 1px hidden; background-color: rgb(23, 8, 77); color: white; height: 40px; margin-left: 1100px; margin-top: 20px;">
+        style="width: 100px; border-radius: 10px; border: 1px hidden; background-color: rgb(23, 8, 77); color: white; height: 40px; margin-left: 1060px; margin-top: 20px;">
         <i class="fa-solid fa-plus"></i>ADD</button>
      
-    </section>
+   
 
-    <div class="card mb-3">
-    <div class="card-body">
+   <button type="button"
+        class="btn btn-primary"
+        data-bs-toggle="modal"
+        data-bs-target="#offerModal" 
+         style="width: 100px; border-radius: 10px; border: 1px hidden; background-color: rgb(23, 8, 77); color: white; height: 40px;margin-top:20px; margin-left: 10px;">
+    Offer
+</button>
+       </section>
 
-        <h5 class="card-title">Course Offer</h5>
+<div class="modal fade" id="offerModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
 
-        <form method="POST" action="{% url 'update_offer' %}">
-            {% csrf_token %}
+        <div class="modal-content">
 
-            <div class="row align-items-end">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    Course Offer
+                </h5>
 
-                <div class="col-md-4">
-                    <label class="form-label">Common Offer (%)</label>
-
-                    <input type="number"
-                           name="offer_value"
-                           class="form-control"
-                           value="{{ offer }}"
-                           min="0"
-                           max="100"
-                           step="0.01">
-                </div>
-
-                <div class="col-md-2">
-                    <button type="submit"
-                            class="btn btn-primary">
-                        Apply Offer
-                    </button>
-                </div>
-
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal">
+                </button>
             </div>
-        </form>
+
+            <form method="POST" action="{% url 'update_offer' %}">
+    {% csrf_token %}
+
+    <div class="modal-body">
+
+        <label class="form-label">
+            Common Offer (%)
+        </label>
+
+        <input type="number"
+               name="offer_value"
+               class="form-control"
+               value="{{ offer|default:'' }}"
+               min="0"
+               max="100"
+               step="0.01"
+               required>
+
+        <small class="text-muted">
+            This offer will apply to all courses.
+        </small>
+
+        <!-- Enable / Disable Offer -->
+        <div class="form-check mt-3">
+            <input class="form-check-input"
+                   type="checkbox"
+                   name="is_active"
+                   value="1"
+                   id="enableOffer"
+                   {% if offer %}checked{% endif %}>
+
+            <label class="form-check-label" for="enableOffer">
+                Enable Offer
+            </label>
+        </div>
 
     </div>
+
+    <div class="modal-footer">
+
+        <button type="button"
+                class="btn btn-secondary"
+                data-bs-dismiss="modal">
+            Cancel
+        </button>
+
+        <button type="submit"
+                class="btn btn-primary">
+            Apply Offer
+        </button>
+
+    </div>
+
+</form>
+
+        </div>
+    </div>
 </div>
+
     
 
     <table class="table table-striped" style=" border-collapse: collapse; width: 70%; border: 1px solid #160101; text-align: center;  background-color: #f9f9fa; margin-left: 350px; margin-top: 20px;" >
@@ -84,7 +135,8 @@
            <th>Division</th>
            <th>No. of Students</th>
            <th>Course Fee</th>
-           
+           <th>Offer (%)</th>
+           <th>Discounted Fee</th>
             <th>Duration</th>
             <th></th>
        </tr>
@@ -107,7 +159,13 @@
                 {% endif %}
             </td>
             <td>{{ course.student_count }}</td>
-            <td>{{ course.course_fee }}</td>   
+            <td>{{ course.course_fee }}</td>  
+            
+           
+
+            <td>{{ offer|floatformat:0 }}%</td>
+
+            <td>₹{{ course.final_fee|floatformat:0 }}</td>
             <td>{{ course.duration }}m</td>
 
             <td>
