@@ -37,33 +37,92 @@ def logout_view(request):
 
 
 def home(request):
+
     total_students = Student_details.objects.count()
     students = Student_details.objects.all()
 
-    total_fees = Fee.objects.aggregate(
+    # Selected month from dropdown
+    selected_month = request.GET.get("month", "").strip()
+
+    # -------------------------------------------------
+    # MONTH FILTER
+    # -------------------------------------------------
+
+    fee_queryset = Fee.objects.all()
+    payment_queryset = Payment.objects.all()
+
+    if selected_month:
+        try:
+            year, month = map(int, selected_month.split("-"))
+
+            # Total Fee → Due Date based
+            fee_queryset = fee_queryset.filter(
+                due_date__year=year,
+                due_date__month=month
+            )
+
+            # Collected Fee → Payment Date based
+            payment_queryset = payment_queryset.filter(
+                payment_date__year=year,
+                payment_date__month=month
+            )
+
+        except (ValueError, TypeError):
+            selected_month = ""
+
+    # -------------------------------------------------
+    # TOTAL FEES
+    # -------------------------------------------------
+
+    total_fees = fee_queryset.aggregate(
         total=Sum("total_fee")
     )["total"] or Decimal("0")
 
-    total_down_payment = Student_details.objects.aggregate(
-        total=Sum("down_payment")
-    )["total"] or Decimal("0")
+    # -------------------------------------------------
+    # COLLECTED FEES
+    # Down Payment + Installment
+    # -------------------------------------------------
 
-    total_payments = Payment.objects.filter(
-        payment_type__iexact="Installment"
-    ).aggregate(
+    collected_fees = payment_queryset.aggregate(
         total=Sum("payment_amount")
     )["total"] or Decimal("0")
 
-    collected_fees = total_down_payment + total_payments
+    # -------------------------------------------------
+    # PENDING FEES
+    # -------------------------------------------------
+
     pending_fees = total_fees - collected_fees
 
-    if pending_fees < 0:
+    if pending_fees < Decimal("0"):
         pending_fees = Decimal("0")
+
+    # -------------------------------------------------
+    # FEE TABLE
+    # -------------------------------------------------
 
     fees = Fee.objects.select_related(
         "enrollment__student",
         "enrollment__course"
     ).order_by("fee_id")
+
+    # -------------------------------------------------
+    # MONTH DROPDOWN
+    # -------------------------------------------------
+
+    months = [
+        ("2026-01", "January 2026"),
+        ("2026-02", "February 2026"),
+        ("2026-03", "March 2026"),
+        ("2026-04", "April 2026"),
+        ("2026-05", "May 2026"),
+        ("2026-06", "June 2026"),
+        ("2026-07", "July 2026"),
+        ("2026-08", "August 2026"),
+        ("2026-09", "September 2026"),
+        ("2026-10", "October 2026"),
+        ("2026-11", "November 2026"),
+        ("2026-12", "December 2026"),
+    ]
 
     return render(request, "home.html", {
         "total_students": total_students,
@@ -72,8 +131,11 @@ def home(request):
         "collected_fees": collected_fees,
         "fees": fees,
         "students": students,
-    })
 
+        # Month dropdown
+        "months": months,
+        "selected_month": selected_month,
+    })
 
     
    
