@@ -10,7 +10,7 @@ from .models import  Course, Payment,Student_details, Fee ,Enrollment
 from django .views import View
 from django. views.generic import ListView, DetailView
 from django.db.models import Count,Q
-from datetime import date
+from datetime import date, timedelta
 from django.http import JsonResponse
 from dateutil.relativedelta import relativedelta
 
@@ -504,6 +504,7 @@ class FeeListView(ListView):
     def get_queryset(self):
         query = self.request.GET.get("q", "").strip()
         status = self.request.GET.get("status", "").strip()
+        period = self.request.GET.get("period", "").strip()
 
         payments = Payment.objects.filter(
             enrollment__isnull=False
@@ -515,21 +516,35 @@ class FeeListView(ListView):
 
         if query:
             month_numbers = {
-                "january": 1,
+                   "january": 1,
                 "february": 2,
+                "jan": 1,
+                "feb": 2,
                 "march": 3,
+                "mar": 3,
                 "april": 4,
+                "apr": 4,
                 "may": 5,
                 "june": 6,
+                "jun": 6,
                 "july": 7,
+                "jul": 7,
                 "august": 8,
+                "aug": 8,
                 "september": 9,
+                "sep": 9,
+                "sept": 9,
                 "october": 10,
+                "oct": 10,
                 "november": 11,
+                "nov": 11,
                 "december": 12,
-            }
+                "dec": 12,
 
-            month = month_numbers.get(query.lower())
+            }
+            search_text = query.lower()
+
+            month = month_numbers.get(search_text)
 
             if month:
                 payments = payments.filter(
@@ -544,7 +559,52 @@ class FeeListView(ListView):
             payments = payments.filter(
                 enrollment__student__status=status
             )
+             
+        today = date.today()
+        if period == "today":
+            payments = payments.filter(
+                payment_date=today
+            )
+        elif period == "7_days":
+            seven_days_ago = today - timedelta(days=6)
+            payments = payments.filter(
+                payment_date__gte=seven_days_ago,
+                payment_date__lte=today
+            )
+        elif period == "this_month":
+            payments = payments.filter(
+                payment_date__year=date.today().year,
+                payment_date__month=date.today().month
+            )
+        
+        elif period == "last_month":
+            first_day_this_month = today.replace(day=1)
 
+            last_month_date =first_day_this_month - timedelta(days=1)
+            payments = payments.filter(
+                payment_date__year=last_month_date.year,
+                payment_date__month=last_month_date.month
+            )
+        elif period == "last_3_weeks":
+            three_weeks_ago = today - relativedelta(weeks=3)
+            payments = payments.filter(
+                payment_date__gte=three_weeks_ago,
+                payment_date__lte=today
+            )
+        elif period == "last_6_months":
+            six_months_ago = today - relativedelta(months=6)
+            payments = payments.filter(
+                payment_date__gte=six_months_ago,
+                payment_date__lte=today
+            )
+        elif period == "custom_date_range":
+            start_date = self.request.GET.get("start_date")
+            end_date = self.request.GET.get("end_date")
+
+            if start_date and end_date:
+                payments = payments.filter(
+                    payment_date__range=[start_date, end_date]
+                )
         payments = payments.order_by(
             "enrollment_id",
             "payment_date",
