@@ -102,28 +102,34 @@
             <th>Amount Paid</th>
             <th>Balance</th>
             </tr>
-             {% for fee in fees %}
+             {% for payment in latest_payments %}
             <tr>
            
                 <td>{{ forloop.counter }}</td>
              <td>
-                {% if fee.enrollment and fee.enrollment.student %}
-    <a href="{% url 'payment_details' fee.enrollment.student.student_id %}"
+                {% if payment.enrollment and payment.enrollment.student %}
+    <a href="{% url 'payment_details' payment.enrollment.student.student_id %}"
        style="text-decoration:none; color:#160101">
-        {{ fee.enrollment.student.name }}
+        {{ payment.enrollment.student.name }}
     </a>
     {% endif %}
 </td>
                 <td>
-                     {% if fee.enrollment and fee.enrollment.course %} 
-                    {{ fee.enrollment.course.course_name }} 
+                     {% if payment.enrollment and payment.enrollment.course %} 
+                    {{ payment.enrollment.course.course_name }} 
                 {% endif %}</td>
-                 <td>{{ fee.due_date|date:"d-m-Y" }}</td>
+                  <td>
+        {% if payment.home_due_date %}
+            {{ payment.home_due_date|date:"d-m-Y" }}
+        {% else %}
+            -
+        {% endif %}
+    </td>
                
-                <td>{{ fee.payment_date }}</td>
+                <td>{{ payment.payment_date|date:"M. j, Y" }}</td>
               
-                <td>{{ fee.amount }}</td>
-                <td>{{ fee.balance }}</td>
+                  <td>{{ payment.payment_amount|floatformat:2 }}</td>
+                <td>{{ payment.home_balance|floatformat:2 }}</td>
             </tr>
             <tr>
             {% empty %}

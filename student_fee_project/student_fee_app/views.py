@@ -2,6 +2,7 @@ from django.contrib.auth import authenticate, login, logout
 
 from decimal import Decimal
 from django.db.models.aggregates import Max, Sum
+from django.db.models.expressions import OuterRef, Subquery
 from django.forms import models
 from django.shortcuts import redirect, render,get_object_or_404
 from django.http import HttpResponse, JsonResponse
@@ -35,8 +36,7 @@ def login_view(request):
 def logout_view(request):
     logout(request)
     return redirect('login')  # Redirect to the login page after logout
-from decimal import Decimal
-from django.db.models import Sum, Max
+
 
 
 def home(request):
@@ -52,7 +52,6 @@ def home(request):
 
     payment_queryset = Payment.objects.all()
 
-    # All installment fees
     pending_fee_queryset = Fee.objects.filter(
         installment_number__isnull=False
     )
@@ -69,13 +68,11 @@ def home(request):
                 selected_month.split("-")
             )
 
-            # Payments made in selected month
             payment_queryset = payment_queryset.filter(
                 payment_date__year=year,
                 payment_date__month=month
             )
 
-            # Installments due in selected month
             pending_fee_queryset = pending_fee_queryset.filter(
                 due_date__year=year,
                 due_date__month=month
@@ -87,8 +84,6 @@ def home(request):
 
     # ---------------------------------------------
     # TOTAL FEES
-    # Full course fee
-    # One total per enrollment
     # ---------------------------------------------
 
     course_fee_rows = Fee.objects.values(
@@ -104,7 +99,6 @@ def home(request):
 
     # ---------------------------------------------
     # COLLECTED FEES
-    # Down Payment + Installment
     # ---------------------------------------------
 
     collected_fees = payment_queryset.aggregate(
@@ -113,12 +107,6 @@ def home(request):
 
     # ---------------------------------------------
     # PENDING FEES
-    #
-    # If month selected:
-    #     Only that month's unpaid installment balance
-    #
-    # If no month selected:
-    #     All unpaid installment balance
     # ---------------------------------------------
 
     pending_fees = pending_fee_queryset.aggregate(
@@ -129,14 +117,62 @@ def home(request):
         pending_fees = Decimal("0")
 
     # ---------------------------------------------
-    # FEE TABLE
+    # HOME PAGE TRANSACTIONS
+    #
+    # ONE ROW PER ENROLLMENT
+    # ONLY LATEST PAYMENT
     # ---------------------------------------------
 
-    fees = Fee.objects.select_related(
+    latest_payment_id = Payment.objects.filter(
+        enrollment_id=OuterRef("enrollment_id")
+    ).order_by(
+        "-payment_date",
+        "-id"
+    ).values("id")[:1]
+
+    latest_payments = list(
+    Payment.objects.filter(
+        id=Subquery(latest_payment_id)
+    ).select_related(
         "enrollment__student",
         "enrollment__course"
-    ).order_by("fee_id")
+    ).order_by(
+        "-payment_date",
+        "-id"
+    )
+)
 
+    for payment in latest_payments:
+
+     enrollment = payment.enrollment
+
+    # Course total fee
+     total_fee = Fee.objects.filter(
+        enrollment=enrollment
+     ).values_list(
+        "total_fee",
+        flat=True
+     ).first() or Decimal("0")
+
+    # Total amount paid for this enrollment
+     total_paid = Payment.objects.filter(
+        enrollment=enrollment
+     ).aggregate(
+        total=Sum("payment_amount")
+     )["total"] or Decimal("0")
+
+    # Balance after latest payment
+     payment.home_balance = total_fee - total_paid
+
+     if payment.home_balance < Decimal("0"):
+        payment.home_balance = Decimal("0")
+     payment.home_due_date = Fee.objects.filter(
+        enrollment=enrollment,
+        installment_number=payment.installment_number
+     ).values_list(
+        "due_date",
+        flat=True
+     ).first()
     # ---------------------------------------------
     # MONTH DROPDOWN
     # ---------------------------------------------
@@ -168,14 +204,15 @@ def home(request):
             "total_fees": total_fees,
             "pending_fees": pending_fees,
             "collected_fees": collected_fees,
-            "fees": fees,
+
+            # IMPORTANT
+            "latest_payments": latest_payments,
+
             "students": students,
             "months": months,
             "selected_month": selected_month,
         }
     )
-   
-
 def add(request):
     return render(request, "add_student.html")
 
