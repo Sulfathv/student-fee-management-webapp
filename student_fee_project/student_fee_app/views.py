@@ -665,9 +665,9 @@ class StudentListView(ListView):
             if enrollment:
 
                 total_fee = (
-                    student.course_id.course_fee
-                    or Decimal("0")
-                )
+                student.course_fee
+                or Decimal("0")
+               )
 
                 # Down payment
                 down_payment = (
