@@ -105,7 +105,7 @@
              {% for fee in fees %}
             <tr>
            
-                <td>{{ fee.fee_id }}</td>
+                <td>{{ forloop.counter }}</td>
              <td>
                 {% if fee.enrollment and fee.enrollment.student %}
     <a href="{% url 'payment_details' fee.enrollment.student.student_id %}"

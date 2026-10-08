@@ -18,6 +18,11 @@ class Student_details(models.Model):
     name = models.CharField(max_length=100)
     phone = models.CharField(max_length=15)
     course_id = models.ForeignKey(Course, on_delete=models.CASCADE, null=True, blank=True)
+    course_fee = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=0
+    )
     down_payment = models.DecimalField(
             max_digits=10,
             decimal_places=2,
@@ -38,6 +43,7 @@ class Student_details(models.Model):
 class Enrollment(models.Model):
     student = models.ForeignKey(Student_details, on_delete=models.CASCADE)
     course = models.ForeignKey(Course, on_delete=models.CASCADE)
+    enrollment_date = models.DateField(auto_now_add=True, null=True, blank=True)
     down_payment = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     installment = models.IntegerField()
     division = models.CharField(max_length=20, blank=True)
@@ -80,6 +86,10 @@ class Fee(models.Model):
         max_digits=10,
         decimal_places=2
     )
+    installment_number = models.IntegerField(
+        null=True,
+        blank=True
+    )
 
     def __str__(self):
         return str(self.fee_id)
@@ -112,9 +122,10 @@ class Payment(models.Model):
         null=True,
         blank=True
     )
-
     def __str__(self):
+      if self.enrollment:
         return f"Payment for {self.enrollment.student.name} on {self.payment_date}"
+      return f"Payment on {self.payment_date}"
 
 
 class CourseOffer(models.Model):
