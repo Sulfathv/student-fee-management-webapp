@@ -18,24 +18,47 @@ from django.contrib import messages
 from calendar import monthrange
 
 
+# def login_view(request):
+#     if request.user.is_authenticated:
+#         return redirect('home')  # Redirect to the home page if the user is already logged in
+#     if request.method == 'POST':
+#         username = request.POST['username']
+#         password = request.POST['password']
+#         user = authenticate(request, username=username, password=password)
+#         if user is not None:
+#             login(request, user)
+#             return redirect('home')  # Redirect to the home page after successful login
+#         else:
+#             error_message = 'Invalid username or password.'
+#             return render(request, 'login.html', {'error_message': error_message})
+#     else:
+#         return render(request, 'login.html')
+# def logout_view(request):
+#     logout(request)
+#     return redirect('login')  # Redirect to the login page after logout
 def login_view(request):
     if request.user.is_authenticated:
-        return redirect('home')  # Redirect to the home page if the user is already logged in
+        return redirect('home')
+
     if request.method == 'POST':
-        username = request.POST['username']
-        password = request.POST['password']
-        user = authenticate(request, username=username, password=password)
-        if user is not None:
-            login(request, user)
-            return redirect('home')  # Redirect to the home page after successful login
-        else:
-            error_message = 'Invalid username or password.'
-            return render(request, 'login.html', {'error_message': error_message})
-    else:
-        return render(request, 'login.html')
+        username = request.POST.get('username', '').strip()
+        password = request.POST.get('password', '')
+
+        if username == 'najiyanazar245' and password == 'Naji#2004':
+            request.session['custom_login'] = True
+            return redirect('home')
+
+        return render(request, 'login.html', {
+            'error_message': 'Invalid username or password.'
+        })
+
+    return render(request, 'login.html')
+
+
 def logout_view(request):
     logout(request)
-    return redirect('login')  # Redirect to the login page after logout
+    request.session.flush()
+    return redirect('login')
 
 
 
