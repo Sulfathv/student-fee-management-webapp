@@ -68,14 +68,16 @@ def home(request):
                 selected_month.split("-")
             )
 
-            payment_queryset = payment_queryset.filter(
+            payment_queryset = Payment.objects.filter(
                 payment_date__year=year,
                 payment_date__month=month
             )
 
-            pending_fee_queryset = pending_fee_queryset.filter(
+            pending_fee_queryset = Fee.objects.filter(
+                installment_number__isnull=False,
                 due_date__year=year,
-                due_date__month=month
+                due_date__month=month,
+                balance__gt=0
             )
 
         except (ValueError, TypeError):
@@ -108,14 +110,12 @@ def home(request):
     # ---------------------------------------------
     # PENDING FEES
     # ---------------------------------------------
-
     pending_fees = pending_fee_queryset.aggregate(
-        total=Sum("balance")
+       total=Sum("balance")
     )["total"] or Decimal("0")
-
     if pending_fees < Decimal("0"):
         pending_fees = Decimal("0")
-
+    
     # ---------------------------------------------
     # HOME PAGE TRANSACTIONS
     #
@@ -578,7 +578,6 @@ def editstudent(request, student_id):
     )
 
     if request.method == "POST":
-        print("POST DATA:", request.POST)
         student.student_reg=request.POST.get("student_reg")
         student.name = request.POST.get("name")
         student.phone = request.POST.get("phone")
