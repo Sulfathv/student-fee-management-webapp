@@ -12,6 +12,8 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 
 from pathlib import Path
 
+
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -125,16 +127,28 @@ STATIC_URL = 'static/'
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.smtp.EmailBackend',
-        'OPTIONS': {
-            'host': 'smtp.gmail.com',
-            'port': 587,
-            'use_tls': True,
-            'username': 'YOUR_GMAIL@gmail.com',
-            'password': 'YOUR_16_DIGIT_APP_PASSWORD',
-        },
-    },
-}
+# MAILERS = {
+#     'default': {
+#         'BACKEND': 'django.core.mail.backends.smtp.EmailBackend',
+#         'OPTIONS': {
+#             'host': 'smtp.gmail.com',
+#             'port': 587,
+#             'use_tls': True,
+#             'username': 'YOUR_GMAIL@gmail.com',
+#             'password': 'YOUR_16_DIGIT_APP_PASSWORD',
+#         },
+#     },
+# }
+
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+
+EMAIL_HOST = 'smtp.gmail.com'
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
+
+EMAIL_HOST_USER = 'karthikavp71@gmail.com'
+EMAIL_HOST_PASSWORD = 'mfjfsakpoqizmsrl'
+DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
+
+
 
