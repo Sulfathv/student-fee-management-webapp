@@ -53,7 +53,8 @@ def home(request):
     payment_queryset = Payment.objects.all()
 
     pending_fee_queryset = Fee.objects.filter(
-        installment_number__isnull=False
+        installment_number__isnull=False,
+        balance__gt=0
     )
 
     # ---------------------------------------------
@@ -83,6 +84,11 @@ def home(request):
         except (ValueError, TypeError):
 
             selected_month = ""
+            payment_queryset = Payment.objects.all()
+            pending_fee_queryset = Fee.objects.filter(
+                installment_number__isnull=False,
+                balance__gt=0
+            )
 
     # ---------------------------------------------
     # TOTAL FEES
@@ -110,12 +116,17 @@ def home(request):
     # ---------------------------------------------
     # PENDING FEES
     # ---------------------------------------------
-    pending_fees = pending_fee_queryset.aggregate(
-       total=Sum("balance")
-    )["total"] or Decimal("0")
-    if pending_fees < Decimal("0"):
-        pending_fees = Decimal("0")
-    
+    if not selected_month:
+        total_fees-collected_fees
+        all_collected=Payment.objects.aggregate(
+            total=Sum("payment_amount")
+        )["total"] or Decimal("0")
+        pending_fees = total_fees - all_collected
+    else:
+        pending_fees = pending_fee_queryset.aggregate(
+            total=Sum("balance")
+        )["total"] or Decimal("0")
+    pending_fees = max(pending_fees, Decimal("0"))
     # ---------------------------------------------
     # HOME PAGE TRANSACTIONS
     #
