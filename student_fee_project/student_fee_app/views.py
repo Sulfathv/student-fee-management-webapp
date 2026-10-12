@@ -17,50 +17,24 @@ from dateutil.relativedelta import relativedelta
 from django.contrib import messages
 from calendar import monthrange
 
-
-# def login_view(request):
-#     if request.user.is_authenticated:
-#         return redirect('home')  # Redirect to the home page if the user is already logged in
-#     if request.method == 'POST':
-#         username = request.POST['username']
-#         password = request.POST['password']
-#         user = authenticate(request, username=username, password=password)
-#         if user is not None:
-#             login(request, user)
-#             return redirect('home')  # Redirect to the home page after successful login
-#         else:
-#             error_message = 'Invalid username or password.'
-#             return render(request, 'login.html', {'error_message': error_message})
-#     else:
-#         return render(request, 'login.html')
-# def logout_view(request):
-#     logout(request)
-#     return redirect('login')  # Redirect to the login page after logout
 def login_view(request):
     if request.user.is_authenticated:
-        return redirect('home')
-
+        return redirect('home')  # Redirect to the home page if the user is already logged in
     if request.method == 'POST':
-        username = request.POST.get('username', '').strip()
-        password = request.POST.get('password', '')
-
-        if username == 'najiyanazar245' and password == 'Naji#2004':
-            request.session['custom_login'] = True
-            return redirect('home')
-
-        return render(request, 'login.html', {
-            'error_message': 'Invalid username or password.'
-        })
-
-    return render(request, 'login.html')
-
-
+        username = request.POST['username']
+        password = request.POST['password']
+        user = authenticate(request, username=username, password=password)
+        if user is not None:
+            login(request, user)
+            return redirect('home')  # Redirect to the home page after successful login
+        else:
+            error_message = 'Invalid username or password.'
+            return render(request, 'login.html', {'error_message': error_message})
+    else:
+        return render(request, 'login.html')
 def logout_view(request):
     logout(request)
-    request.session.flush()
-    return redirect('login')
-
-
+    return redirect('login')  # Redirect to the login page after logout
 
 def home(request):
 
@@ -491,22 +465,22 @@ def addfee(request):
         # FIND NEXT UNPAID INSTALLMENT
         # ---------------------------------------------
 
-        fee = Fee.objects.filter(
+        fees = Fee.objects.filter(
             enrollment=enrollment,
             installment_number__isnull=False,
             balance__gt=0
         ).order_by(
             "installment_number"
-        ).first()
+        )
 
-        if not fee:
+        if not fees.exists():
             return redirect("fee_details")
 
         # ---------------------------------------------
         # PAYMENT INSTALLMENT NUMBER
         # ---------------------------------------------
-
-        installment_number = fee.installment_number
+        first_fee = fees.first()
+        installment_number = first_fee.installment_number
 
         # ---------------------------------------------
         # SAVE PAYMENT
@@ -523,15 +497,25 @@ def addfee(request):
         # ---------------------------------------------
         # UPDATE INSTALLMENT BALANCE
         # ---------------------------------------------
+        remaining_payment = amount
+        for fee in fees:
+            if remaining_payment <= Decimal("0"):
+                break
+            if remaining_payment >= fee.balance:
+                remaining_payment -= fee.balance
+                fee.balance = Decimal("0")
+            else:
+                fee.balance -= remaining_payment
+                remaining_payment = Decimal("0")
+                
+        # fee.balance = fee.balance - amount
 
-        fee.balance = fee.balance - amount
+        # if fee.balance < Decimal("0"):
+        #     fee.balance = Decimal("0")
 
-        if fee.balance < Decimal("0"):
-            fee.balance = Decimal("0")
+            fee.payment_date = payment_date
 
-        fee.payment_date = payment_date
-
-        fee.save()
+            fee.save()
 
         # ---------------------------------------------
         # TOTAL REMAINING INSTALLMENT BALANCE
