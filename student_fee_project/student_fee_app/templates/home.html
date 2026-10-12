@@ -1,9 +1,17 @@
 {% extends "webapp.html" %}
 {% block content %}
-
+<!-- <style>
+    .summery_boxes {
+        position: sticky;
+        top: 0;
+        z-index: 1000;
+        background: #fff;
+        padding: 10px 0;
+    }
+</style>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
 
-<section style="display: flex;">
+<section style="display: flex;" class="summery_boxes">
 
 <div style="border: solid 1px white; width: 250px; height: 100px; margin-left: 400px; margin-top: 150px; background-color: rgb(23, 8, 77); border-radius: 7px;">
   <i class="fa-solid fa-people-group" style="color: white; height: 40px; padding-top: 15px; padding-left: 10px;"></i>
@@ -16,7 +24,7 @@
   <p style="font-size: 19px; color: white; margin-left: 50px; margin-top: -15px;">{{ total_fees }}</p>
 </div>
 </section>
-<section>
+ <section style="display: flex; margin-top: 20px;" class="summery_boxes"> 
 <div style="border: solid 1px white; width: 250px; height: 100px; margin-left: 1200px; margin-top: -100px; background-color: rgb(23, 8, 77); border-radius: 7px;">
   <i class="fa-solid fa-indian-rupee-sign" style="color: white; height: 40px; padding-top: 15px; padding-left: 10px;"></i>
   <p style="font-size: 18px; color: white; margin-top: -30px; margin-left: 50px;">collected Fees</p>
@@ -62,81 +70,194 @@
 </div>
 
 </section>
+ -->
 
-<div style="margin-left: 350px; margin-top:140px;">
-
+<style>
+.summary-sticky {
+    position: sticky;
+    top: 35px;
+    z-index: 1000;
+    background: #f5f5f8;
+    padding: 20px 30px;
     
-<!-- <div>
-    <button style="width: 100px; border-radius: 10px; border: 1px hidden; background-color: rgb(23, 8, 77); color: white; height: 40px; margin-left: 1600px;">
-        <i class="fa-solid fa-plus"></i>ADD</button>
-    
-</div> -->
+}
 
-    <h3>Manage Fee Information</h3>
+.summary-container {
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 20px;
+    max-width: 1450px;
+    margin: 0 auto;
+    flex-wrap: wrap;
+    margin-top: 100px;
+}
 
-    <section style="display: flex;">
-    <form action="{% url 'fee_details' %}" method="GET" style="width: 500px; margin-left: 10px; margin-top: 20px;">
-        <div class="input-group">
-            <input type="text" class="form-control" name="q" placeholder="Search student or month..." value="{{ request.GET.q|default:'' }}">
-            <button class="btn btn-outline-primary" type="submit">Search</button>
+
+.summary-card {
+    flex: 1 1 180px;
+    min-width: 160px;
+    max-width: 250px;
+    min-height: 100px;
+    box-sizing: border-box;
+    background: rgb(23, 8, 77);
+    color: white;
+    border-radius: 7px;
+    padding: 18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 15px;
+}
+
+.summary-card i {
+    padding-top: 3px;
+}
+
+.summary-label {
+    font-size: 16px;
+    margin: 0 0 8px;
+}
+
+.summary-value {
+    font-size: 18px;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.summary-filter {
+    display: flex;
+    align-items: center;
+}
+
+.summary-filter select {
+    padding: 10px 12px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    background: white;
+    font-size: 14px;
+    max-width: 100%;
+}
+
+@media (max-width: 700px) {
+    .summary-sticky {
+        padding: 12px;
+    }
+
+    .summary-container {
+        gap: 10px;
+    }
+
+    .summary-card {
+        flex: 1 1 140px;
+        min-width: 0;
+    }
+}
+
+
+</style>
+
+<div class="summary-sticky">
+    <div class="summary-container">
+
+        <div class="summary-card">
+            <i class="fa-solid fa-people-group"></i>
+            <div>
+                <p class="summary-label">Total Students</p>
+                <p class="summary-value">{{ total_students }}</p>
+            </div>
         </div>
-    
-    
+
+        <div class="summary-card">
+            <i class="fa-solid fa-indian-rupee-sign"></i>
+            <div>
+                <p class="summary-label">Total Fees</p>
+                <p class="summary-value">{{ total_fees|floatformat:2 }}</p>
+            </div>
+        </div>
+
+        <div class="summary-card">
+            <i class="fa-solid fa-indian-rupee-sign"></i>
+            <div>
+                <p class="summary-label">Collected Fees</p>
+                <p class="summary-value">{{ collected_fees|floatformat:2 }}</p>
+            </div>
+        </div>
+
+        <div class="summary-card">
+            <i class="fa-solid fa-coins"></i>
+            <div>
+                <p class="summary-label">Pending Fees</p>
+                <p class="summary-value">{{ pending_fees|floatformat:2 }}</p>
+            </div>
+        </div>
+
+        <div class="summary-filter">
+            <form method="GET">
+                <select name="month" onchange="this.form.submit()">
+                    <option value="">All Months</option>
+
+                    {% for value, label in months %}
+                        <option value="{{ value }}"
+                            {% if selected_month == value %}selected{% endif %}>
+                            {{ label }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </form>
+        </div>
+
+    </div>
+</div>
+
+
    
 
-    <button class="btn" type="button" data-bs-toggle="modal" data-bs-target="#addPaymentModal" 
-    style="margin-left: 1450px; margin-top: -50px; background-color: rgb(5, 5, 78); color: white; width: 180px; height: 30px; border-radius: 5px; padding-top: 5px">
-        Add Payment</button>
-    </form>
-    </section>
+   
 </div>
-    <table class="table table-striped" style=" border-collapse: collapse; width: 70%; border: 1px solid #160101; text-align: center;  background-color: #f9f9fa; margin-left: 350px; margin-top: 20px;" >
+   <div style=" margin-top: 150px;" class="head">
+    <section style="display: flex;">
+    <h3  style="margin-left: 350px; margin-top:50px;">Students with Pending Fees</h3>
+     <button class="btn" type="button" data-bs-toggle="modal" data-bs-target="#addPaymentModal" 
+    style="margin-left: 1250px; margin-top: 50px; background-color: rgb(5, 5, 78); color: white; width: 180px; height: 30px; border-radius: 5px; padding-top: 5px">
+        Add Payment</button>
+    </section>
+   </div>
 
+<table class="table table-striped" style=" border-collapse: collapse; width: 70%; border: 1px solid #160101; text-align: center;  background-color: #f9f9fa; margin-left: 350px; margin-top: 20px;">
+    <thead>
         <tr>
-            <th>Index</th>
+            <th>Sl No</th>
             <th>Student Name</th>
-            <th>Course Name</th>
+            <th>Registration Number</th>
+            <th>Course</th>
+            <th>Installment</th>
             <th>Due Date</th>
-            <th>Payment Date</th>
-            
-            <th>Amount Paid</th>
-            <th>Balance</th>
-            </tr>
-             {% for payment in latest_payments %}
+            <th>Pending Amount</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        {% for row in pending_fee_rows %}
             <tr>
-           
-                <td>{{ forloop.counter }}</td>
-             <td>
-                {% if payment.enrollment and payment.enrollment.student %}
-    <a href="{% url 'payment_details' payment.enrollment.student.student_id %}"
-       style="text-decoration:none; color:#160101">
-        {{ payment.enrollment.student.name }}
-    </a>
-    {% endif %}
-</td>
-                <td>
-                     {% if payment.enrollment and payment.enrollment.course %} 
-                    {{ payment.enrollment.course.course_name }} 
-                {% endif %}</td>
-                  <td>
-        {% if payment.home_due_date %}
-            {{ payment.home_due_date|date:"d-m-Y" }}
-        {% else %}
-            -
-        {% endif %}
-    </td>
-               
-                <td>{{ payment.payment_date|date:"M. j, Y" }}</td>
               
-                  <td>{{ payment.payment_amount|floatformat:2 }}</td>
-                <td>{{ payment.home_balance|floatformat:2 }}</td>
-            </tr>
+                <td>{{ forloop.counter }}</td>
+                <td>{{ row.enrollment__student__name }}</td>
+                <td>{{ row.enrollment__student__student_reg }}</td>
+                <td>{{ row.enrollment__course__course_name }}</td>
+                <td>{{ row.installment_number }}</td>
+                <td>{{ row.due_date|date:"d-m-Y" }}</td>
+                <td>{{ row.balance|floatformat:2 }}</td>    
+                        </tr>
+                    
+               
+           
+        {% empty %}
             <tr>
-            {% empty %}
-                <td colspan="9">No fees found.</td>
-            {% endfor %}
+                <td colspan="6">No pending fees for this month.</td>
             </tr>
-    </table>
+        {% endfor %}
+    </tbody>
+</table>
     <!-- Add Payment Modal -->
 
 <div class="modal fade"

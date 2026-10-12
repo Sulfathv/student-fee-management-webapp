@@ -86,7 +86,16 @@ def home(request):
                 installment_number__isnull=False,
                 balance__gt=0
             )
-
+    #students who have spenging in the selected month
+    # 
+    pending_fee_rows = pending_fee_queryset.values(
+        "enrollment__student__name",
+        "enrollment__student__student_reg",
+        "enrollment__course__course_name",
+        "installment_number",
+        "due_date",
+        "balance"
+    ).order_by("due_date","enrollment_id")
     # ---------------------------------------------
     # TOTAL FEES
     # ---------------------------------------------
@@ -219,6 +228,7 @@ def home(request):
             "students": students,
             "months": months,
             "selected_month": selected_month,
+            "pending_fee_rows": pending_fee_rows
         }
     )
 def add(request):

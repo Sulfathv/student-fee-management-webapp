@@ -33,20 +33,30 @@
     color: white !important;
     
 }
+.navbar{
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+ 
+  z-index: 2000;
+  background-color: rgb(246, 246, 248);
+}
+
     </style>
 
   
   </head>
-<body style="background-color: rgb(246, 246, 248);" >
+<body style="background-color: rgb(246, 246, 248);"  >
     <nav class="navbar bg-body-tertiary">
   <div class="container">
     <a class="navbar-brand" href="{% url 'home' %}">
       <!-- <img src="{% static 'images/logo.png' %}" alt="Logo" width="70" height="64" > -->
     </a>
-  <a href="{% url 'home' %}" class="nav-link {% if request.resolver_match.url_name == 'home'  %} active {% endif %}" aria-current="page" > <h5>Home</h5></a><br>
-  <a href="{% url 'student_details' %}" class="nav-link {% if request.resolver_match.url_name == 'student_details' %} active {% endif %}"> <h5>Student Details</h5></a><br>
-  <a href="{% url 'course_details' %}" class="nav-link {% if request.resolver_match.url_name == 'course_details' %} active {% endif %}" > <h5>Course Details</h5></a><br>
-  <a href="{% url 'fee_details' %}" class="nav-link {% if request.resolver_match.url_name == 'fee_details' %} active {% endif %}" > <h5>Fee management</h5></a>
+  <a href="{% url 'home' %}" class="nav-link {% if request.resolver_match.url_name == 'home'  %} active {% endif %}" aria-current="page" class="navbar" > <h5>Home</h5></a><br>
+  <a href="{% url 'student_details' %}" class="nav-link {% if request.resolver_match.url_name == 'student_details' %} active {% endif %}" class="navbar" > <h5>Student Details</h5></a><br>
+  <a href="{% url 'course_details' %}" class="nav-link {% if request.resolver_match.url_name == 'course_details' %} active {% endif %}" class="navbar" > <h5>Course Details</h5></a><br>
+  <a href="{% url 'fee_details' %}" class="nav-link {% if request.resolver_match.url_name == 'fee_details' %} active {% endif %}" class="navbar" > <h5>Fee management</h5></a>
 
 
     
