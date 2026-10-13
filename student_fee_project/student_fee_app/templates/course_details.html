@@ -28,7 +28,7 @@
            id="searchInput"
            onkeyup="searchCourses()"
            placeholder="Search"
-           value="{{ query }}">
+           value="{{request.GET.q|default:''}}">
 
     <button class="btn btn-outline-primary" type="submit">
         Search
