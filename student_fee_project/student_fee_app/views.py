@@ -653,7 +653,7 @@ class StudentListView(ListView):
 
         if query:
             students = students.filter(
-                Q(name__icontains=query) |
+                Q(name__istartswith=query) |
                 Q(phone__icontains=query) |
                 Q(course_id__course_name__icontains=query) |
                 Q(division__icontains=query)
