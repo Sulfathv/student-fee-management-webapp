@@ -182,6 +182,17 @@
     .dashboard-table .student-name { color: var(--dashboard-ink); font-weight: 650; }
     .dashboard-table .amount-cell { color: #984a31; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .dashboard-empty { padding: 44px 20px !important; color: var(--dashboard-muted) !important; text-align: center; }
+    .dashboard-empty strong { display: block; margin-bottom: 5px; color: var(--dashboard-ink); font-size: 1rem; }
+    .dashboard-empty a { color: #24443d; font-weight: 650; }
+    .fee-status { display: inline-flex; align-items: center; padding: 4px 9px; border-radius: 999px; font-size: .78rem; font-weight: 700; white-space: nowrap; }
+    .fee-status--overdue { background: #f8e7e2; color: #8d3826; }
+    .fee-status--soon { background: #fbf0d8; color: #76530f; }
+    .fee-status--upcoming { background: #e7efe8; color: #315b42; }
+    .fee-status--unknown { background: #edf0ed; color: #5e756e; }
+    .dashboard-pagination { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-top: 1px solid var(--dashboard-line); color: var(--dashboard-muted); font-size: .9rem; }
+    .dashboard-pagination a { padding: 7px 11px; border: 1px solid var(--dashboard-line); border-radius: 4px; color: var(--dashboard-ink); font-weight: 650; text-decoration: none; }
+    .dashboard-pagination a:hover { background: #e8ede4; }
+    .dashboard-pagination a[aria-disabled="true"] { opacity: .45; pointer-events: none; }
 
     .dashboard .modal-content { overflow: hidden; border: 0; border-radius: 16px; box-shadow: 0 24px 70px rgb(15 23 42 / 24%); }
     .dashboard .modal-header, .dashboard .modal-footer { padding: 18px 22px; border-color: var(--dashboard-line); }
@@ -192,6 +203,7 @@
     .dashboard-suggestion { width: 100%; padding: 9px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--dashboard-ink); text-align: left; }
     .dashboard-suggestion:hover { background: #eef2ff; }
     .dashboard-status { min-height: 1.25rem; margin: 6px 0 0; color: var(--dashboard-muted); font-size: .85rem; }
+    .dashboard-balance { min-height: 0; margin-top: 9px; padding: 10px 12px; border-left: 3px solid #cda451; background: #f3f5ed; color: #24443d; font-size: .94rem; font-weight: 650; font-variant-numeric: tabular-nums; }
 
     @media (max-width: 900px) {
         .dashboard-overview { grid-template-columns: minmax(0, 1fr) minmax(270px, .9fr); gap: 26px; }
@@ -235,21 +247,21 @@
     <section class="dashboard-overview" aria-label="Fee summary">
         <article class="dashboard-focus" aria-labelledby="outstanding-label">
             <div>
-                <h2 class="dashboard-focus-label" id="outstanding-label">Pending fees</h2>
-                <p class="dashboard-focus-value">₹{{ pending_fees|floatformat:2 }}</p>
+                <h2 class="dashboard-focus-label" id="outstanding-label">{% if selected_month_label %}Due in {{ selected_month_label }}{% else %}Total pending{% endif %}</h2>
+                <p class="dashboard-focus-value"><span data-currency="{{ pending_fees }}">₹{{ pending_fees|floatformat:2 }}</span></p>
             </div>
-            <p class="dashboard-focus-note">Outstanding across the selected period</p>
+            <p class="dashboard-focus-note">{% if selected_month_label %}Unpaid installments due this month{% else %}All unpaid installments across enrollments{% endif %}</p>
         </article>
         <div>
             <h2 class="dashboard-facts-title">At a glance</h2>
             <dl class="dashboard-facts">
                 <div class="dashboard-fact">
-                    <dt>Total fees</dt>
-                    <dd>₹{{ total_fees|floatformat:2 }}</dd>
+                    <dt>Total fee plan</dt>
+                    <dd><span data-currency="{{ total_fees }}">₹{{ total_fees|floatformat:2 }}</span></dd>
                 </div>
                 <div class="dashboard-fact">
-                    <dt>Collected</dt>
-                    <dd>₹{{ collected_fees|floatformat:2 }}</dd>
+                    <dt>{% if selected_month_label %}Collected in {{ selected_month_label }}{% else %}Collected all time{% endif %}</dt>
+                    <dd><span data-currency="{{ collected_fees }}">₹{{ collected_fees|floatformat:2 }}</span></dd>
                 </div>
                 <div class="dashboard-fact">
                     <dt>Students enrolled</dt>
@@ -262,8 +274,8 @@
     <section class="dashboard-panel" aria-labelledby="pending-fees-title">
         <div class="dashboard-panel-header">
             <div>
-                <h2 class="dashboard-panel-title" id="pending-fees-title">Students with Pending Fees</h2>
-                <p class="dashboard-panel-description">Review outstanding installments by due date.</p>
+                <h2 class="dashboard-panel-title" id="pending-fees-title">Unpaid installments</h2>
+                <p class="dashboard-panel-description">{% if selected_month_label %}Showing installments due in {{ selected_month_label }}.{% else %}Showing all unpaid installments, ordered by due date.{% endif %}</p>
             </div>
             <form class="dashboard-filter" method="get">
                 <div>
@@ -289,28 +301,48 @@
                         <th scope="col">Course</th>
                         <th scope="col">Installment</th>
                         <th scope="col">Due Date</th>
+                        <th scope="col">Status</th>
                         <th scope="col">Pending Amount</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for row in pending_fee_rows %}
                         <tr>
-                            <td>{{ forloop.counter }}</td>
+                            <td>{{ page_obj.start_index|add:forloop.counter0 }}</td>
                             <td class="student-name">{{ row.enrollment__student__name }}</td>
                             <td>{{ row.enrollment__student__student_reg }}</td>
                             <td>{{ row.enrollment__course__course_name }}</td>
                             <td>{{ row.installment_number }}</td>
                             <td>{{ row.due_date|date:"j M Y" }}</td>
-                            <td class="amount-cell">₹{{ row.balance|floatformat:2 }}</td>
+                            <td><span class="fee-status fee-status--{{ row.due_status_class }}">{{ row.due_status }}</span></td>
+                            <td class="amount-cell"><span data-currency="{{ row.balance }}">₹{{ row.balance|floatformat:2 }}</span></td>
                         </tr>
                     {% empty %}
                         <tr>
-                            <td class="dashboard-empty" colspan="7">No pending fees for this month.</td>
+                            <td class="dashboard-empty" colspan="8">
+                                <strong>{% if selected_month_label %}No unpaid installments due in {{ selected_month_label }}{% else %}All fees are up to date{% endif %}</strong>
+                                {% if selected_month_label %}<a href="{% url 'home' %}">View all pending fees</a>{% else %}There are no outstanding installments right now.{% endif %}
+                            </td>
                         </tr>
                     {% endfor %}
                 </tbody>
             </table>
         </div>
+        {% if page_obj.paginator.num_pages > 1 %}
+            <nav class="dashboard-pagination" aria-label="Pending installment pages">
+                {% if page_obj.has_previous %}
+                    <a href="?{% if selected_month %}month={{ selected_month }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>
+                {% else %}
+                    <a aria-disabled="true" tabindex="-1">Previous</a>
+                {% endif %}
+                <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }} · {{ page_obj.paginator.count }} installments</span>
+                {% if page_obj.has_next %}
+                    <a href="?{% if selected_month %}month={{ selected_month }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next</a>
+                {% else %}
+                    <a aria-disabled="true" tabindex="-1">Next</a>
+                {% endif %}
+            </nav>
+        {% endif %}
     </section>
 
     <div class="modal fade" id="addPaymentModal" tabindex="-1" aria-labelledby="addPaymentModalLabel" aria-hidden="true">
@@ -337,6 +369,7 @@
                             <select name="enrollment_id" id="course_id" class="form-select" required>
                                 <option value="">Select a course</option>
                             </select>
+                            <p id="courseBalance" class="dashboard-status dashboard-balance" aria-live="polite"></p>
                         </div>
 
                         <div class="mb-3">
@@ -366,8 +399,39 @@
     const suggestions = document.getElementById("studentSuggestions");
     const status = document.getElementById("studentSearchStatus");
     const courseDropdown = document.getElementById("course_id");
+    const courseBalance = document.getElementById("courseBalance");
+    const amountInput = document.getElementById("amount");
+    const formatCurrency = (value) => "₹" + new Intl.NumberFormat("en-IN", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    }).format(Number(value) || 0);
     let latestSearch = 0;
     let latestCourseRequest = 0;
+
+    document.querySelectorAll("[data-currency]").forEach((element) => {
+        element.textContent = formatCurrency(element.dataset.currency);
+    });
+
+    function updateSelectedBalance() {
+        const selected = courseDropdown.selectedOptions[0];
+        if (!selected || !selected.value) {
+            courseBalance.textContent = "";
+            amountInput.removeAttribute("max");
+            return;
+        }
+        const balance = Number(selected.dataset.balance || 0);
+        const paymentAmount = Number(amountInput.value || 0);
+        courseBalance.textContent = balance > 0
+            ? (paymentAmount > 0 && paymentAmount <= balance
+                ? "Remaining after this payment: " + formatCurrency(balance - paymentAmount)
+                : "Remaining amount: " + formatCurrency(balance))
+            : "This enrollment has no outstanding balance.";
+        if (balance > 0) amountInput.max = balance.toFixed(2);
+        else amountInput.removeAttribute("max");
+    }
+
+    courseDropdown.addEventListener("change", updateSelectedBalance);
+    amountInput.addEventListener("input", updateSelectedBalance);
 
     function closeSuggestions() {
         suggestions.hidden = true;
@@ -379,6 +443,8 @@
         const requestId = ++latestCourseRequest;
         courseDropdown.replaceChildren(new Option("Loading courses…", ""));
         courseDropdown.disabled = true;
+        courseBalance.textContent = "";
+        amountInput.removeAttribute("max");
         if (name.length < 2) {
             courseDropdown.replaceChildren(new Option("Select a course", ""));
             courseDropdown.disabled = false;
@@ -391,7 +457,11 @@
             const data = await response.json();
             if (requestId !== latestCourseRequest) return;
             courseDropdown.replaceChildren(new Option(data.length ? "Select a course" : "No courses available", ""));
-            data.forEach((item) => courseDropdown.add(new Option(item.course_name, item.enrollment_id)));
+            data.forEach((item) => {
+                const option = new Option(item.course_name, item.enrollment_id);
+                option.dataset.balance = item.balance;
+                courseDropdown.add(option);
+            });
         } catch (error) {
             if (requestId !== latestCourseRequest) return;
             courseDropdown.replaceChildren(new Option("Could not load courses", ""));
@@ -407,6 +477,8 @@
         latestCourseRequest++;
         courseDropdown.disabled = false;
         courseDropdown.replaceChildren(new Option("Select a course", ""));
+        courseBalance.textContent = "";
+        amountInput.removeAttribute("max");
         status.textContent = "";
         closeSuggestions();
 

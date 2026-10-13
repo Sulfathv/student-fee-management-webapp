@@ -79,10 +79,13 @@
             color: #1f3733;
         }
         .skip-link:focus { transform: translateY(0); }
+        .site-messages { width: 100%; max-width: 2160px; margin: 14px auto 0; padding: 0 clamp(24px, 3.2vw, 64px); box-sizing: border-box; }
+        .site-messages .alert { margin-bottom: 8px; }
         @media (max-width: 640px) {
             .site-navbar .container { min-height: 0; align-items: flex-start; flex-direction: column; gap: 8px; padding: 10px 18px; }
             .site-nav-links { width: 100%; gap: 3px; }
             .site-nav-link { min-height: 38px; padding: 7px 9px; font-size: .84rem; }
+            .site-messages { padding: 0 18px; }
         }
         @media (prefers-reduced-motion: reduce) {
             .site-nav-link { transition: none; }
@@ -109,6 +112,15 @@
         </div>
     </nav>
 </header>
+
+{% if messages %}
+    <div class="site-messages" aria-label="Notifications">
+        {% for message in messages %}
+            <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %}"
+                 role="{% if message.tags == 'error' %}alert{% else %}status{% endif %}">{{ message }}</div>
+        {% endfor %}
+    </div>
+{% endif %}
 
 {% block content %}
 {% endblock %}

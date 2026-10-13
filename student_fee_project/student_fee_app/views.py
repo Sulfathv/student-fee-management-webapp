@@ -1,6 +1,8 @@
 from django.contrib.auth import authenticate, login, logout
 
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
+from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models.aggregates import Max, Sum
 from django.db.models.expressions import OuterRef, Subquery
 from django.forms import models
@@ -46,6 +48,10 @@ def home(request):
     # ---------------------------------------------
 
     selected_month = request.GET.get("month", "").strip()
+    current_year = date.today().year
+    valid_month_values = {f"{current_year}-{month:02d}" for month in range(1, 13)}
+    if selected_month not in valid_month_values:
+        selected_month = ""
 
     payment_queryset = Payment.objects.all()
 
@@ -95,7 +101,23 @@ def home(request):
         "installment_number",
         "due_date",
         "balance"
-    ).order_by("due_date","enrollment_id")
+    ).order_by("due_date", "enrollment_id", "installment_number")
+    page_obj = Paginator(pending_fee_rows, 25).get_page(request.GET.get("page"))
+    today = date.today()
+    for row in page_obj.object_list:
+        due_date = row["due_date"]
+        if due_date is None:
+            row["due_status"] = "Date not set"
+            row["due_status_class"] = "unknown"
+        elif due_date < today:
+            row["due_status"] = "Overdue"
+            row["due_status_class"] = "overdue"
+        elif due_date <= today + timedelta(days=30):
+            row["due_status"] = "Due soon"
+            row["due_status_class"] = "soon"
+        else:
+            row["due_status"] = "Upcoming"
+            row["due_status_class"] = "upcoming"
     # ---------------------------------------------
     # TOTAL FEES
     # ---------------------------------------------
@@ -193,12 +215,12 @@ def home(request):
     # ---------------------------------------------
     # MONTH DROPDOWN
     # ---------------------------------------------
-    current_year = date.today().year
     months = []
     for month in range(1, 13):
         month_value = f"{current_year}-{month:02d}"
         month_name = date(current_year, month, 1).strftime("%B %Y")
         months.append((month_value, month_name))
+    selected_month_label = dict(months).get(selected_month, "")
     # ---------------------------------------------
     # RETURN
     # ---------------------------------------------
@@ -218,7 +240,9 @@ def home(request):
             "students": students,
             "months": months,
             "selected_month": selected_month,
-            "pending_fee_rows": pending_fee_rows
+            "selected_month_label": selected_month_label,
+            "pending_fee_rows": page_obj.object_list,
+            "page_obj": page_obj,
         }
     )
 def add(request):
@@ -434,129 +458,92 @@ def addfee(request):
     courses = Course.objects.all()
 
     if request.method == "POST":
+        def reject_payment(message):
+            messages.error(request, message)
+            return redirect("home")
 
-        enrollment_id = request.POST.get("enrollment_id")
-        payment_date = request.POST.get("payment_date")
-        amount = Decimal(
-            request.POST.get("amount") or "0"
-        )
+        enrollment_id = request.POST.get("enrollment_id", "").strip()
+        raw_amount = request.POST.get("amount", "").strip()
+        raw_payment_date = request.POST.get("payment_date", "").strip()
 
-        print("ENROLLMENT ID FROM FORM:", enrollment_id)
+        try:
+            amount = Decimal(raw_amount)
+        except (InvalidOperation, TypeError):
+            return reject_payment("Enter a valid payment amount.")
 
-        enrollment = Enrollment.objects.select_related(
-            "student",
-            "course"
-        ).get(
-            id=enrollment_id
-        )
+        if not amount.is_finite() or amount <= 0:
+            return reject_payment("Payment amount must be greater than ₹0.00.")
+        try:
+            normalized_amount = amount.quantize(Decimal("0.01"))
+        except InvalidOperation:
+            return reject_payment("Enter a payment amount with at most 2 decimal places.")
+        if amount != normalized_amount:
+            return reject_payment("Payment amount can have at most 2 decimal places.")
 
-        # ---------------------------------------------
-        # GET TOTAL COURSE FEE
-        # ---------------------------------------------
+        try:
+            payment_date = date.fromisoformat(raw_payment_date)
+        except (TypeError, ValueError):
+            return reject_payment("Choose a valid payment date.")
 
-        first_fee = Fee.objects.filter(
-            enrollment=enrollment
-        ).order_by("fee_id").first()
+        try:
+            enrollment_pk = int(enrollment_id)
+        except (TypeError, ValueError):
+            return reject_payment("Select a student and course before saving the payment.")
 
-        if first_fee:
-            total_fee = first_fee.total_fee
-        else:
-            total_fee = enrollment.course.course_fee
+        with transaction.atomic():
+            enrollment = Enrollment.objects.select_related("student", "course").filter(
+                pk=enrollment_pk
+            ).first()
+            if enrollment is None:
+                return reject_payment("That student enrollment could not be found. Select it again.")
 
-        # ---------------------------------------------
-        # FIND NEXT UNPAID INSTALLMENT
-        # ---------------------------------------------
+            fees = list(
+                Fee.objects.select_for_update().filter(
+                    enrollment=enrollment,
+                    installment_number__isnull=False,
+                    balance__gt=0
+                ).order_by("installment_number")
+            )
+            outstanding_balance = sum((fee.balance for fee in fees), Decimal("0.00"))
+            if outstanding_balance <= 0:
+                return reject_payment("This enrollment has no outstanding balance.")
+            if amount > outstanding_balance:
+                return reject_payment(
+                    f"Payment exceeds the outstanding balance of ₹{outstanding_balance:.2f}. "
+                    "Enter that amount or less."
+                )
 
-        fees = Fee.objects.filter(
-            enrollment=enrollment,
-            installment_number__isnull=False,
-            balance__gt=0
-        ).order_by(
-            "installment_number"
-        )
+            Payment.objects.create(
+                enrollment=enrollment,
+                payment_date=payment_date,
+                payment_amount=amount,
+                payment_type="Installment",
+                installment_number=fees[0].installment_number
+            )
 
-        if not fees.exists():
-            return redirect("fee_details")
+            remaining_payment = amount
+            for fee in fees:
+                if remaining_payment <= 0:
+                    break
+                if remaining_payment >= fee.balance:
+                    remaining_payment -= fee.balance
+                    fee.balance = Decimal("0.00")
+                else:
+                    fee.balance -= remaining_payment
+                    remaining_payment = Decimal("0.00")
+                fee.payment_date = payment_date
+                fee.save(update_fields=["balance", "payment_date"])
 
-        # ---------------------------------------------
-        # PAYMENT INSTALLMENT NUMBER
-        # ---------------------------------------------
-        first_fee = fees.first()
-        installment_number = first_fee.installment_number
+            remaining_balance = outstanding_balance - amount
+            enrollment.status = "Closed" if remaining_balance <= 0 else "Paid"
+            enrollment.save(update_fields=["status"])
 
-        # ---------------------------------------------
-        # SAVE PAYMENT
-        # ---------------------------------------------
+            student = enrollment.student
+            student.remaining_amount = remaining_balance
+            student.status = "Closed" if remaining_balance <= 0 else "Paid"
+            student.save(update_fields=["remaining_amount", "status"])
 
-        Payment.objects.create(
-            enrollment=enrollment,
-            payment_date=payment_date,
-            payment_amount=amount,
-            payment_type="Installment",
-            installment_number=installment_number
-        )
-
-        # ---------------------------------------------
-        # UPDATE INSTALLMENT BALANCE
-        # ---------------------------------------------
-        remaining_payment = amount
-        for fee in fees:
-            if remaining_payment <= Decimal("0"):
-                break
-            if remaining_payment >= fee.balance:
-                remaining_payment -= fee.balance
-                fee.balance = Decimal("0")
-            else:
-                fee.balance -= remaining_payment
-                remaining_payment = Decimal("0")
-                
-        # fee.balance = fee.balance - amount
-
-        # if fee.balance < Decimal("0"):
-        #     fee.balance = Decimal("0")
-
-            fee.payment_date = payment_date
-
-            fee.save()
-
-        # ---------------------------------------------
-        # TOTAL REMAINING INSTALLMENT BALANCE
-        # ---------------------------------------------
-
-        remaining_balance = Fee.objects.filter(
-            enrollment=enrollment,
-            installment_number__isnull=False
-        ).aggregate(
-            total=Sum("balance")
-        )["total"] or Decimal("0")
-
-        # ---------------------------------------------
-        # UPDATE ENROLLMENT
-        # ---------------------------------------------
-
-        enrollment.status = (
-            "Closed"
-            if remaining_balance <= Decimal("0")
-            else "Paid"
-        )
-
-        enrollment.save()
-
-        # ---------------------------------------------
-        # UPDATE STUDENT STATUS / BALANCE
-        # ---------------------------------------------
-
-        student = enrollment.student
-
-        student.remaining_amount = remaining_balance
-
-        if remaining_balance <= Decimal("0"):
-            student.status = "Closed"
-        else:
-            student.status = "Paid"
-
-        student.save()
-
+        messages.success(request, f"Payment of ₹{amount:.2f} was recorded.")
         return redirect("fee_details")
 
     return render(
@@ -1203,9 +1190,15 @@ def get_student_courses(request):
     data = []
 
     for enrollment in enrollments:
+        balance = Fee.objects.filter(
+            enrollment=enrollment,
+            installment_number__isnull=False,
+            balance__gt=0
+        ).aggregate(total=Sum("balance"))["total"] or Decimal("0.00")
         data.append({
             "enrollment_id": enrollment.id,
             "course_name": enrollment.course.course_name,
+            "balance": str(balance),
         })
 
     return JsonResponse(data, safe=False)
