@@ -195,11 +195,10 @@ def home(request):
     # ---------------------------------------------
     current_year = date.today().year
     months = []
-    for year in range(current_year - 1, current_year + 2):
-        for month in range(1,13):
-            month_value = f"{year}-{month:02d}"
-            month_name=date(year,month,1).strftime("%B %Y")
-            months.append((month_value, month_name))
+    for month in range(1, 13):
+        month_value = f"{current_year}-{month:02d}"
+        month_name = date(current_year, month, 1).strftime("%B %Y")
+        months.append((month_value, month_name))
     # ---------------------------------------------
     # RETURN
     # ---------------------------------------------

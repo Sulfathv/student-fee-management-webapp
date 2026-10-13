@@ -1,480 +1,456 @@
 {% extends "webapp.html" %}
+
 {% block content %}
-<!-- <style>
-    .summery_boxes {
-        position: sticky;
-        top: 0;
-        z-index: 1000;
-        background: #fff;
-        padding: 10px 0;
-    }
-</style>
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-
-<section style="display: flex;" class="summery_boxes">
-
-<div style="border: solid 1px white; width: 250px; height: 100px; margin-left: 400px; margin-top: 150px; background-color: rgb(23, 8, 77); border-radius: 7px;">
-  <i class="fa-solid fa-people-group" style="color: white; height: 40px; padding-top: 15px; padding-left: 10px;"></i>
-  <p style="font-size: 18px; color: white; margin-top: -28px; margin-left: 50px;">Total Students</p>
-  <p style="font-size: 19px; color: white; margin-left: 50px; margin-top: -15px;">{{ total_students }}</p>
-</div>
-<div style="border: solid 1px white; width: 250px; height: 100px; margin-left: 150px; margin-top: 150px; background-color: rgb(23, 8, 77); border-radius: 7px;">
-  <i class="fa-solid fa-indian-rupee-sign" style="color: white; height: 40px; padding-top: 15px; padding-left: 10px;"></i>
-  <p style="font-size: 18px; color: white; margin-top: -28px; margin-left: 50px;">Total Fees</p>
-  <p style="font-size: 19px; color: white; margin-left: 50px; margin-top: -15px;">{{ total_fees }}</p>
-</div>
-</section>
- <section style="display: flex; margin-top: 20px;" class="summery_boxes"> 
-<div style="border: solid 1px white; width: 250px; height: 100px; margin-left: 1200px; margin-top: -100px; background-color: rgb(23, 8, 77); border-radius: 7px;">
-  <i class="fa-solid fa-indian-rupee-sign" style="color: white; height: 40px; padding-top: 15px; padding-left: 10px;"></i>
-  <p style="font-size: 18px; color: white; margin-top: -30px; margin-left: 50px;">collected Fees</p>
-  <p style="font-size: 19px; color: white; margin-left: 50px; margin-top: -15px;">{{ collected_fees }}</p>
-</div>
-<div style="border: solid 1px white; width: 250px; height: 100px; margin-left: 1600px; margin-top: -100px; background-color: rgb(23, 8, 77); border-radius: 7px;">
-  <i class="fa-solid fa-coins fa-lg" style="color: rgb(237, 243, 239); height: 40px; padding-top: 25px; padding-left: 10px;"></i>
-  <p style="font-size: 18px; color: white;margin-top: -28px; margin-left: 50px;">Pending Fees</p>
-  <p style="font-size: 19px; color: white; margin-left: 50px; margin-top: -15px;">{{ pending_fees }}</p>
-</div>
-<div style="
-    display: flex;
-    justify-content: flex-end;
-    margin-right: 450px;
-    margin-top: -100px;
-  
-">
-
-    <form method="GET">
-
-        <select name="month"
-                onchange="this.form.submit()"
-                style="
-                    padding: 10px 15px;
-                    border: 1px solid #ccc;
-                    border-radius: 6px;
-                    font-size: 14px;
-                ">
-
-            <option value="">All Months</option>
-
-            {% for value, label in months %}
-                <option value="{{ value }}"
-                    {% if selected_month == value %}selected{% endif %}>
-                    {{ label }}
-                </option>
-            {% endfor %}
-
-        </select>
-
-    </form>
-
-</div>
-
-</section>
- -->
-
 <style>
-.summary-sticky {
-    position: sticky;
-    top: 35px;
-    z-index: 1000;
-    background: #f5f5f8;
-    padding: 20px 30px;
-    
-}
-
-.summary-container {
-    display: flex;
-    align-items: stretch;
-    justify-content: space-between;
-    gap: 20px;
-    max-width: 1450px;
-    margin: 0 auto;
-    flex-wrap: wrap;
-    margin-top: 100px;
-}
-
-
-.summary-card {
-    flex: 1 1 180px;
-    min-width: 160px;
-    max-width: 250px;
-    min-height: 100px;
-    box-sizing: border-box;
-    background: rgb(23, 8, 77);
-    color: white;
-    border-radius: 7px;
-    padding: 18px;
-    display: flex;
-    align-items: flex-start;
-    gap: 15px;
-}
-
-.summary-card i {
-    padding-top: 3px;
-}
-
-.summary-label {
-    font-size: 16px;
-    margin: 0 0 8px;
-}
-
-.summary-value {
-    font-size: 18px;
-    margin: 0;
-    overflow-wrap: anywhere;
-}
-
-.summary-filter {
-    display: flex;
-    align-items: center;
-}
-
-.summary-filter select {
-    padding: 10px 12px;
-    border: 1px solid #ccc;
-    border-radius: 6px;
-    background: white;
-    font-size: 14px;
-    max-width: 100%;
-}
-
-@media (max-width: 700px) {
-    .summary-sticky {
-        padding: 12px;
+    .dashboard {
+        --dashboard-ink: #1f3733;
+        --dashboard-muted: #5e756e;
+        --dashboard-line: #cdd8d1;
+        --dashboard-accent: #a87e32;
+        --dashboard-surface: #fbfcf8;
+        --dashboard-paper: #eef2ec;
+        color: var(--dashboard-ink);
+        width: 100%;
+        max-width: 2160px;
+        margin: 0 auto;
+        padding: 42px clamp(24px, 3.2vw, 64px) 56px;
     }
 
-    .summary-container {
-        gap: 10px;
+    .dashboard * { box-sizing: border-box; }
+    .dashboard a, .dashboard button, .dashboard select, .dashboard input { touch-action: manipulation; }
+
+    .dashboard-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        margin-bottom: 30px;
     }
 
-    .summary-card {
-        flex: 1 1 140px;
+    .dashboard-title {
+        margin: 0;
+        color: var(--dashboard-ink);
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: clamp(2rem, 3vw, 2.65rem);
+        font-weight: 500;
+        letter-spacing: -.045em;
+        text-wrap: balance;
+    }
+
+    .dashboard-subtitle { margin: 9px 0 0; color: var(--dashboard-muted); font-size: .98rem; }
+
+    .dashboard-primary-action {
+        display: inline-flex;
+        min-height: 44px;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        padding: 10px 16px;
+        border: 1px solid #24443d;
+        border-radius: 4px;
+        background: #24443d;
+        color: #fff;
+        font-weight: 650;
+        text-decoration: none;
+        transition: background-color .18s ease;
+    }
+
+    .dashboard-primary-action:hover { background: #172f29; color: #fff; }
+    .dashboard-primary-action:focus-visible,
+    .dashboard-filter select:focus-visible,
+    .dashboard-filter button:focus-visible,
+    .dashboard .btn:focus-visible,
+    .dashboard .form-control:focus-visible,
+    .dashboard .form-select:focus-visible,
+    .dashboard-suggestion:focus-visible {
+        outline: 3px solid #b78b3e;
+        outline-offset: 3px;
+        box-shadow: none;
+    }
+
+    .dashboard-overview {
+        display: grid;
+        grid-template-columns: minmax(0, 1.05fr) minmax(320px, .95fr);
+        gap: clamp(28px, 5vw, 72px);
+        align-items: stretch;
+        margin-bottom: 44px;
+    }
+
+    .dashboard-focus {
+        position: relative;
+        display: flex;
         min-width: 0;
+        min-height: 250px;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: clamp(25px, 4vw, 42px);
+        overflow: hidden;
+        border-left: 5px solid #cda451;
+        background: #24443d;
+        color: #f8f7ef;
     }
-}
 
+    .dashboard-focus::after {
+        position: absolute;
+        right: -48px;
+        bottom: -92px;
+        width: 240px;
+        height: 240px;
+        border: 1px solid rgb(222 196 135 / 24%);
+        border-radius: 50%;
+        box-shadow: 0 0 0 20px rgb(222 196 135 / 5%), 0 0 0 42px rgb(222 196 135 / 4%);
+        content: "";
+        pointer-events: none;
+    }
 
+    .dashboard-focus-label { margin: 0; color: #d5dfd8; font-size: .92rem; font-weight: 600; }
+    .dashboard-focus-value {
+        position: relative;
+        z-index: 1;
+        margin: 10px 0 8px;
+        color: #fffdf5;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: clamp(2.6rem, 5vw, 4.6rem);
+        font-weight: 400;
+        letter-spacing: -.06em;
+        line-height: 1.05;
+        font-variant-numeric: tabular-nums;
+        overflow-wrap: anywhere;
+    }
+    .dashboard-focus-note { position: relative; z-index: 1; margin: 0; color: #c5d2ca; font-size: .88rem; }
+
+    .dashboard-facts { display: flex; flex-direction: column; justify-content: center; margin: 0; }
+    .dashboard-fact {
+        display: flex;
+        min-height: 72px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        border-bottom: 1px solid var(--dashboard-line);
+    }
+    .dashboard-fact:first-child { border-top: 1px solid var(--dashboard-line); }
+    .dashboard-fact dt { color: var(--dashboard-muted); font-size: .94rem; }
+    .dashboard-fact dd { margin: 0; color: var(--dashboard-ink); font-size: 1.2rem; font-weight: 650; font-variant-numeric: tabular-nums; text-align: right; }
+    .dashboard-facts-title { margin: 0 0 10px; color: var(--dashboard-ink); font-family: Georgia, "Times New Roman", serif; font-size: 1.35rem; font-weight: 500; }
+
+    .dashboard-panel {
+        overflow: hidden;
+        border: 1px solid var(--dashboard-line);
+        border-radius: 2px;
+        background: var(--dashboard-surface);
+    }
+
+    .dashboard-panel-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        padding: 22px 24px;
+        border-bottom: 1px solid var(--dashboard-line);
+        background: #f7f8f2;
+    }
+
+    .dashboard-panel-title { margin: 0; color: var(--dashboard-ink); font-size: 1.15rem; font-weight: 700; }
+    .dashboard-panel-description { margin: 5px 0 0; color: var(--dashboard-muted); font-size: .9rem; }
+
+    .dashboard-filter { display: flex; align-items: flex-end; gap: 8px; }
+    .dashboard-filter label { display: block; margin-bottom: 5px; color: var(--dashboard-muted); font-size: .78rem; font-weight: 650; }
+    .dashboard-filter select { min-width: 150px; min-height: 40px; padding: 7px 34px 7px 10px; border: 1px solid #cbd5e1; border-radius: 8px; background-color: #fff; color: var(--dashboard-ink); }
+    .dashboard-filter .dashboard-filter-submit {
+        min-height: 40px;
+        padding: 8px 15px;
+        border: 1px solid #24443d;
+        border-radius: 4px;
+        background: #24443d;
+        color: #fff;
+        font-weight: 650;
+    }
+    .dashboard-filter .dashboard-filter-submit:hover,
+    .dashboard-filter .dashboard-filter-submit:active {
+        border-color: #172f29;
+        background: #172f29;
+        color: #fff;
+    }
+
+    .dashboard-table-wrap { overflow-x: auto; overscroll-behavior-x: contain; }
+    .dashboard-table { width: 100%; min-width: 760px; margin: 0; border-collapse: collapse; text-align: left; }
+    .dashboard-table thead { background: #f7f8f2; }
+    .dashboard-table th { padding: 13px 16px; border-bottom: 1px solid var(--dashboard-line); color: #52675f; font-size: .83rem; font-weight: 650; letter-spacing: .01em; white-space: nowrap; }
+    .dashboard-table td { padding: 15px 16px; border-bottom: 1px solid #edf1f6; color: #344158; vertical-align: middle; }
+    .dashboard-table tbody tr:last-child td { border-bottom: 0; }
+    .dashboard-table tbody tr:hover { background: #f5f7f0; }
+    .dashboard-table .student-name { color: var(--dashboard-ink); font-weight: 650; }
+    .dashboard-table .amount-cell { color: #984a31; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .dashboard-empty { padding: 44px 20px !important; color: var(--dashboard-muted) !important; text-align: center; }
+
+    .dashboard .modal-content { overflow: hidden; border: 0; border-radius: 16px; box-shadow: 0 24px 70px rgb(15 23 42 / 24%); }
+    .dashboard .modal-header, .dashboard .modal-footer { padding: 18px 22px; border-color: var(--dashboard-line); }
+    .dashboard .modal-title { color: var(--dashboard-ink); font-weight: 700; }
+    .dashboard .modal-body { padding: 22px; }
+    .dashboard .form-label { color: #344158; font-weight: 600; }
+    .dashboard-suggestion-list { display: grid; gap: 4px; max-height: 190px; overflow-y: auto; margin-top: 6px; padding: 5px; border: 1px solid var(--dashboard-line); border-radius: 4px; background: #fff; }
+    .dashboard-suggestion { width: 100%; padding: 9px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--dashboard-ink); text-align: left; }
+    .dashboard-suggestion:hover { background: #eef2ff; }
+    .dashboard-status { min-height: 1.25rem; margin: 6px 0 0; color: var(--dashboard-muted); font-size: .85rem; }
+
+    @media (max-width: 900px) {
+        .dashboard-overview { grid-template-columns: minmax(0, 1fr) minmax(270px, .9fr); gap: 26px; }
+    }
+
+    @media (max-width: 760px) {
+        .dashboard-overview { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    @media (max-width: 640px) {
+        .dashboard { padding: 30px 18px 36px; }
+        .dashboard-header, .dashboard-panel-header { align-items: stretch; flex-direction: column; }
+        .dashboard-primary-action { width: 100%; }
+        .dashboard-overview { grid-template-columns: minmax(0, 1fr); gap: 24px; margin-bottom: 32px; }
+        .dashboard-focus { min-height: 210px; }
+        .dashboard-focus-value { font-size: clamp(2.5rem, 11vw, 3.5rem); }
+        .dashboard-panel-header { padding: 18px; }
+        .dashboard-filter { align-items: flex-end; }
+        .dashboard-filter label { font-size: .74rem; }
+        .dashboard-filter select { min-width: 0; width: 100%; }
+        .dashboard-filter > div { flex: 1; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .dashboard-primary-action { transition: none; }
+    }
 </style>
 
-<div class="summary-sticky">
-    <div class="summary-container">
+<main class="dashboard" id="main-content" tabindex="-1">
+    <header class="dashboard-header">
+        <div>
+            <h1 class="dashboard-title">Fee overview</h1>
+            <p class="dashboard-subtitle">Keep every installment in view.</p>
+        </div>
+        <button class="dashboard-primary-action" type="button" data-bs-toggle="modal" data-bs-target="#addPaymentModal">
+            <i class="fa-solid fa-plus" aria-hidden="true"></i>
+            Add Payment
+        </button>
+    </header>
 
-        <div class="summary-card">
-            <i class="fa-solid fa-people-group"></i>
+    <section class="dashboard-overview" aria-label="Fee summary">
+        <article class="dashboard-focus" aria-labelledby="outstanding-label">
             <div>
-                <p class="summary-label">Total Students</p>
-                <p class="summary-value">{{ total_students }}</p>
+                <h2 class="dashboard-focus-label" id="outstanding-label">Pending fees</h2>
+                <p class="dashboard-focus-value">₹{{ pending_fees|floatformat:2 }}</p>
             </div>
+            <p class="dashboard-focus-note">Outstanding across the selected period</p>
+        </article>
+        <div>
+            <h2 class="dashboard-facts-title">At a glance</h2>
+            <dl class="dashboard-facts">
+                <div class="dashboard-fact">
+                    <dt>Total fees</dt>
+                    <dd>₹{{ total_fees|floatformat:2 }}</dd>
+                </div>
+                <div class="dashboard-fact">
+                    <dt>Collected</dt>
+                    <dd>₹{{ collected_fees|floatformat:2 }}</dd>
+                </div>
+                <div class="dashboard-fact">
+                    <dt>Students enrolled</dt>
+                    <dd>{{ total_students|default:0 }}</dd>
+                </div>
+            </dl>
         </div>
-
-        <div class="summary-card">
-            <i class="fa-solid fa-indian-rupee-sign"></i>
-            <div>
-                <p class="summary-label">Total Fees</p>
-                <p class="summary-value">{{ total_fees|floatformat:2 }}</p>
-            </div>
-        </div>
-
-        <div class="summary-card">
-            <i class="fa-solid fa-indian-rupee-sign"></i>
-            <div>
-                <p class="summary-label">Collected Fees</p>
-                <p class="summary-value">{{ collected_fees|floatformat:2 }}</p>
-            </div>
-        </div>
-
-        <div class="summary-card">
-            <i class="fa-solid fa-coins"></i>
-            <div>
-                <p class="summary-label">Pending Fees</p>
-                <p class="summary-value">{{ pending_fees|floatformat:2 }}</p>
-            </div>
-        </div>
-
-        <div class="summary-filter">
-            <form method="GET">
-                <select name="month" onchange="this.form.submit()">
-                    <option value="" {% if not selected_month %}selected{% endif %}>All Months</option>
-
-                    {% for value, label in months %}
-                        <option value="{{ value }}"
-                            {% if selected_month == value %}selected{% endif %}>
-                            {{ label }}
-                        </option>
-                    {% endfor %}
-                </select>
-            </form>
-        </div>
-
-    </div>
-</div>
-
-
-   
-
-   
-</div>
-   <div style=" margin-top: 150px;" class="head">
-    <section style="display: flex;">
-    <h3  style="margin-left: 350px; margin-top:50px;">Students with Pending Fees</h3>
-     <button class="btn" type="button" data-bs-toggle="modal" data-bs-target="#addPaymentModal" 
-    style="margin-left: 1250px; margin-top: 50px; background-color: rgb(5, 5, 78); color: white; width: 180px; height: 30px; border-radius: 5px; padding-top: 5px">
-        Add Payment</button>
     </section>
-   </div>
 
-<table class="table table-striped" style=" border-collapse: collapse; width: 70%; border: 1px solid #160101; text-align: center;  background-color: #f9f9fa; margin-left: 350px; margin-top: 20px;">
-    <thead>
-        <tr>
-            <th>Sl No</th>
-            <th>Student Name</th>
-            <th>Registration Number</th>
-            <th>Course</th>
-            <th>Installment</th>
-            <th>Due Date</th>
-            <th>Pending Amount</th>
-        </tr>
-    </thead>
-
-    <tbody>
-        {% for row in pending_fee_rows %}
-            <tr>
-              
-                <td>{{ forloop.counter }}</td>
-                <td>{{ row.enrollment__student__name }}</td>
-                <td>{{ row.enrollment__student__student_reg }}</td>
-                <td>{{ row.enrollment__course__course_name }}</td>
-                <td>{{ row.installment_number }}</td>
-                <td>{{ row.due_date|date:"d-m-Y" }}</td>
-                <td>{{ row.balance|floatformat:2 }}</td>    
-                        </tr>
-                    
-               
-           
-        {% empty %}
-            <tr>
-                <td colspan="6">No pending fees for this month.</td>
-            </tr>
-        {% endfor %}
-    </tbody>
-</table>
-    <!-- Add Payment Modal -->
-
-<div class="modal fade"
-     id="addPaymentModal"
-     tabindex="-1"
-     aria-labelledby="addPaymentModalLabel"
-     aria-hidden="true">
-
-    <div class="modal-dialog modal-dialog-centered">
-
-        <div class="modal-content">
-
-            <div class="modal-header">
-                <h5 class="modal-title" id="addPaymentModalLabel">
-                    Add Payment
-                </h5>
-
-                <button type="button"
-                        class="btn-close"
-                        data-bs-dismiss="modal">
-                </button>
+    <section class="dashboard-panel" aria-labelledby="pending-fees-title">
+        <div class="dashboard-panel-header">
+            <div>
+                <h2 class="dashboard-panel-title" id="pending-fees-title">Students with Pending Fees</h2>
+                <p class="dashboard-panel-description">Review outstanding installments by due date.</p>
             </div>
-
-            <form action="{% url 'addfee' %}" method="POST">
-
-                {% csrf_token %}
-
-                <div class="modal-body">
-
-                    <!-- Student Name -->
-                    <div class="mb-3">
-                        <label for="student_id" class="form-label">
-                            Student Name
-                        </label>
-
-                        <input  type="text"
-                                name="student_name"
-                                id="student_name"
-                                class="form-control"
-                                list="studentList"
-                                placeholder="Type student name"
-                                autocomplete="off"
-                                required>
-
-                            <div id="studentSuggestions"
-                              style="
-                            position: relative;
-                            top: 100%;
-                            left: 0;
-                            right: 0;
-                            background: white;
-                            border: 1px solid #ddd;
-                            border-radius: 5px;
-                            max-height: 200px;
-                            overflow-y: auto;
-                            z-index: 1000;
-                            display: none;
-                         ">
-
-        </div>
-
-                    </div>
-                    <select name="enrollment_id" id="course_id" class="form-select" required>
-    <option value="">Select Course</option>
-
-</select>
-
-
-
-                    <!-- Payment Date -->
-                    <div class="mb-3">
-                        <label for="payment_date" class="form-label">
-                            Payment Date
-                        </label>
-
-                        <input type="date"
-                               name="payment_date"
-                               id="payment_date"
-                               class="form-control"
-                               required>
-                    </div>
-
-
-                    <!-- Amount -->
-                    <div class="mb-3">
-                        <label for="amount" class="form-label">
-                            Amount
-                        </label>
-
-                        <input type="number"
-                               name="amount"
-                               id="amount"
-                               class="form-control"
-                               placeholder="Enter amount"
-                               required>
-                    </div>
-
+            <form class="dashboard-filter" method="get">
+                <div>
+                    <label for="month-filter">Filter by month</label>
+                    <select id="month-filter" name="month">
+                        <option value="" {% if not selected_month %}selected{% endif %}>All Months</option>
+                        {% for value, label in months %}
+                            <option value="{{ value }}" {% if selected_month == value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
                 </div>
-
-
-                <div class="modal-footer">
-
-                    <button type="button"
-                            class="btn btn-secondary"
-                            data-bs-dismiss="modal">
-                        Cancel
-                    </button>
-
-                    <button type="submit"
-                            class="btn btn-primary">
-                        Save Payment
-                    </button>
-
-                </div>
-
+                <button class="btn dashboard-filter-submit" type="submit">Apply</button>
             </form>
-
         </div>
 
+        <div class="dashboard-table-wrap" role="region" aria-label="Pending fee installments" tabindex="0">
+            <table class="dashboard-table">
+                <thead>
+                    <tr>
+                        <th scope="col">#</th>
+                        <th scope="col">Student Name</th>
+                        <th scope="col">Registration Number</th>
+                        <th scope="col">Course</th>
+                        <th scope="col">Installment</th>
+                        <th scope="col">Due Date</th>
+                        <th scope="col">Pending Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in pending_fee_rows %}
+                        <tr>
+                            <td>{{ forloop.counter }}</td>
+                            <td class="student-name">{{ row.enrollment__student__name }}</td>
+                            <td>{{ row.enrollment__student__student_reg }}</td>
+                            <td>{{ row.enrollment__course__course_name }}</td>
+                            <td>{{ row.installment_number }}</td>
+                            <td>{{ row.due_date|date:"j M Y" }}</td>
+                            <td class="amount-cell">₹{{ row.balance|floatformat:2 }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td class="dashboard-empty" colspan="7">No pending fees for this month.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <div class="modal fade" id="addPaymentModal" tabindex="-1" aria-labelledby="addPaymentModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="addPaymentModalLabel">Add Payment</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form action="{% url 'addfee' %}" method="post">
+                    {% csrf_token %}
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label for="student_name" class="form-label">Student Name</label>
+                            <input type="search" name="student_name" id="student_name" class="form-control"
+                                   placeholder="Search by student name…" autocomplete="off" spellcheck="false"
+                                   aria-controls="studentSuggestions" aria-expanded="false" required>
+                            <div id="studentSuggestions" class="dashboard-suggestion-list" role="group" aria-label="Student suggestions" hidden></div>
+                            <p id="studentSearchStatus" class="dashboard-status" aria-live="polite"></p>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="course_id" class="form-label">Course</label>
+                            <select name="enrollment_id" id="course_id" class="form-select" required>
+                                <option value="">Select a course</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="payment_date" class="form-label">Payment Date</label>
+                            <input type="date" name="payment_date" id="payment_date" class="form-control" required>
+                        </div>
+
+                        <div class="mb-0">
+                            <label for="amount" class="form-label">Amount</label>
+                            <input type="number" name="amount" id="amount" class="form-control"
+                                   placeholder="Enter amount…" min="0.01" step="0.01" inputmode="decimal" required>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Save Payment</button>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
+</main>
 
-</div>
-<script>const studentInput = document.getElementById("student_name");
-const suggestions = document.getElementById("studentSuggestions");
+<script>
+(() => {
+    const studentInput = document.getElementById("student_name");
+    const suggestions = document.getElementById("studentSuggestions");
+    const status = document.getElementById("studentSearchStatus");
+    const courseDropdown = document.getElementById("course_id");
+    let latestSearch = 0;
+    let latestCourseRequest = 0;
 
-studentInput.addEventListener("input", function () {
-
-    let q = this.value.trim();
-
-    suggestions.innerHTML = "";
-
-    if (q === "") {
-        suggestions.style.display = "none";
-        return;
+    function closeSuggestions() {
+        suggestions.hidden = true;
+        suggestions.replaceChildren();
+        studentInput.setAttribute("aria-expanded", "false");
     }
 
-    fetch("{% url 'search_students' %}?q=" + encodeURIComponent(q))
-        .then(response => response.json())
-        .then(data => {
+    async function loadStudentCourses(name) {
+        const requestId = ++latestCourseRequest;
+        courseDropdown.replaceChildren(new Option("Loading courses…", ""));
+        courseDropdown.disabled = true;
+        if (name.length < 2) {
+            courseDropdown.replaceChildren(new Option("Select a course", ""));
+            courseDropdown.disabled = false;
+            return;
+        }
 
-            if (data.length === 0) {
-                suggestions.style.display = "none";
+        try {
+            const response = await fetch("{% url 'get_student_courses' %}?name=" + encodeURIComponent(name));
+            if (!response.ok) throw new Error("Course request failed");
+            const data = await response.json();
+            if (requestId !== latestCourseRequest) return;
+            courseDropdown.replaceChildren(new Option(data.length ? "Select a course" : "No courses available", ""));
+            data.forEach((item) => courseDropdown.add(new Option(item.course_name, item.enrollment_id)));
+        } catch (error) {
+            if (requestId !== latestCourseRequest) return;
+            courseDropdown.replaceChildren(new Option("Could not load courses", ""));
+            status.textContent = "Courses could not be loaded. Try selecting the student again.";
+        } finally {
+            if (requestId === latestCourseRequest) courseDropdown.disabled = false;
+        }
+    }
+
+    studentInput.addEventListener("input", async () => {
+        const query = studentInput.value.trim();
+        const searchId = ++latestSearch;
+        latestCourseRequest++;
+        courseDropdown.disabled = false;
+        courseDropdown.replaceChildren(new Option("Select a course", ""));
+        status.textContent = "";
+        closeSuggestions();
+
+        if (query.length < 2) {
+            return;
+        }
+
+        try {
+            const response = await fetch("{% url 'search_students' %}?q=" + encodeURIComponent(query));
+            if (!response.ok) throw new Error("Student search failed");
+            const data = await response.json();
+            if (searchId !== latestSearch) return;
+
+            if (!data.length) {
+                status.textContent = "No students found. Check the spelling and try again.";
                 return;
             }
 
-            data.forEach(function(student) {
-
-                let item = document.createElement("div");
-
-                item.textContent = student.name;
-
-                item.style.padding = "10px";
-                item.style.cursor = "pointer";
-                item.style.borderBottom = "1px solid #eee";
-
-                item.addEventListener("mousedown", function(e) {
-
-                    e.preventDefault();
-
+            data.forEach((student) => {
+                const option = document.createElement("button");
+                option.type = "button";
+                option.className = "dashboard-suggestion";
+                option.textContent = student.name;
+                option.addEventListener("click", () => {
                     studentInput.value = student.name;
-
-                    suggestions.innerHTML = "";
-                    suggestions.style.display = "none";
-
-                    // Existing course JS trigger
-                    // studentInput.dispatchEvent(
-                    //     new Event("input", {
-                    //         bubbles: true
-                    //     })
-                    // );
+                    closeSuggestions();
+                    status.textContent = "Selected " + student.name + ".";
                     loadStudentCourses(student.name);
                 });
-
-                suggestions.appendChild(item);
+                suggestions.appendChild(option);
             });
+            suggestions.hidden = false;
+            studentInput.setAttribute("aria-expanded", "true");
+        } catch (error) {
+            if (searchId === latestSearch) status.textContent = "Student search failed. Check your connection and try again.";
+        }
+    });
 
-            suggestions.style.display = "block";
-        })
-        .catch(function(error) {
-            console.error("Student search error:", error);
-        });
-});
-function loadStudentCourses(name) {
-
-    let courseDropdown = document.getElementById("course_id");
-
-    courseDropdown.innerHTML =
-        '<option value="">Select Course</option>';
-
-    if (name.length < 2) {
-        return;
-    }
-
-    fetch("{% url 'get_student_courses' %}?name=" + encodeURIComponent(name))
-        .then(response => response.json())
-        .then(data => {
-
-            courseDropdown.innerHTML =
-                '<option value="">Select Course</option>';
-
-            data.forEach(function(item) {
-
-                let option = document.createElement("option");
-
-                option.value = item.enrollment_id;
-                option.textContent = item.course_name;
-
-                courseDropdown.appendChild(option);
-            });
-
-        })
-        .catch(function(error) {
-            console.error("Course loading error:", error);
-        });
-}
-    
+    studentInput.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") closeSuggestions();
+    });
+    document.addEventListener("click", (event) => {
+        if (!suggestions.contains(event.target) && event.target !== studentInput) closeSuggestions();
+    });
+})();
 </script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM" crossorigin="anonymous"></script>
-
 {% endblock %}
