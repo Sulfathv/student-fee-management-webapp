@@ -193,22 +193,13 @@ def home(request):
     # ---------------------------------------------
     # MONTH DROPDOWN
     # ---------------------------------------------
-
-    months = [
-        ("2026-01", "January 2026"),
-        ("2026-02", "February 2026"),
-        ("2026-03", "March 2026"),
-        ("2026-04", "April 2026"),
-        ("2026-05", "May 2026"),
-        ("2026-06", "June 2026"),
-        ("2026-07", "July 2026"),
-        ("2026-08", "August 2026"),
-        ("2026-09", "September 2026"),
-        ("2026-10", "October 2026"),
-        ("2026-11", "November 2026"),
-        ("2026-12", "December 2026"),
-    ]
-
+    current_year = date.today().year
+    months = []
+    for year in range(current_year - 1, current_year + 2):
+        for month in range(1,13):
+            month_value = f"{year}-{month:02d}"
+            month_name=date(year,month,1).strftime("%B %Y")
+            months.append((month_value, month_name))
     # ---------------------------------------------
     # RETURN
     # ---------------------------------------------

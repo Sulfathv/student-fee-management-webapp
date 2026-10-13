@@ -18,9 +18,10 @@
            class="form-control me-2"
            id="feeSearch"
            name="q"
-  
+           value="{{request.GET.q|default:''}}"
            placeholder="Search student or month..."
-           autocomplete="off">
+           autocomplete="off"
+           >
 
     <button type="submit" class="btn btn-outline-primary">
         Search
@@ -33,20 +34,22 @@
         class="form-select"
         style="width: 180px;">
 
-    <option value="all">All Transactions</option>
-    <option value="today">Today</option>
+    <option value="all"
+    {% if reguest.GET.period == "all" or not request.GET.period %}selected{% endif %}>
+    All Transactions</option>
+    <option value="today" {% if request.GET.period == "today" %}selected{% endif %}>Today</option>
 
-    <option value="7_days">Last 7 Days</option>
+    <option value="7_days" {% if request.GET.period == "7_days" %}selected{% endif %}>Last 7 Days</option>
 
-    <option value="this_month">This Month</option>
+    <option value="this_month" {% if request.GET.period == "this_month" %}selected{% endif %}>This Month</option>
 
-    <option value="last_month">Last Month</option>
+    <option value="last_month" {% if request.GET.period == "last_month" %}selected{% endif %}>Last Month</option>
 
-    <option value="last_3_weeks">Last 3 Weeks</option>
+    <option value="last_3_weeks" {% if request.GET.period == "last_3_weeks" %}selected{% endif %}>Last 3 Weeks</option>
 
-    <option value="last_6_months">Last 6 Months</option>
+    <option value="last_6_months" {% if request.GET.period == "last_6_month" %}selected{% endif %}>Last 6 Months</option>
 
-    <option value="custom_date_range">Custom Date</option>
+    <option value="custom_date_range" {% if request.GET.period == "custom_date_range" %}selected{% endif %}>Custom Date</option>
 
 </select>
 
@@ -57,12 +60,14 @@
     <input type="date"
            name="start_date"
            id="start_date"
-           class="form-control">
+           class="form-control"
+           value="{{ request.GET.start_date|default:'' }}">
 
     <input type="date"
            name="end_date"
            id="end_date"
-           class="form-control">
+           class="form-control"
+           value="{{ request.GET.end_date|default:'' }}">
 
 </div>
    <button type="search" class="btn btn-outline-primary" style="margin-left: 10px;">
@@ -94,7 +99,9 @@
             </tr>
             
             {% for fee in fees %}
-            <tr>
+            <tr class="feeRow"
+    data-student="{{ fee.enrollment.student.name|default:''|lower }}"
+    data-payment-month="{{ fee.payment_date|date:'F'|lower }}">
                 <td>{{ forloop.counter}}</td>
                 <td>
                 {% if fee.enrollment and fee.enrollment.student %}
@@ -263,7 +270,31 @@
 <script>
     
 
+const feeSearch = document.getElementById("feeSearch");
 
+if (feeSearch) {
+    feeSearch.addEventListener("input", function () {
+
+        const searchValue = this.value.toLowerCase().trim();
+        const rows = document.querySelectorAll(".feeRow");
+
+        rows.forEach(function (row) {
+
+            const student = row.getAttribute("data-student") || "";
+            const paymentMonth = row.getAttribute("data-payment-month") || "";
+
+            if (
+                student.includes(searchValue) ||
+                paymentMonth.includes(searchValue)
+            ) {
+                row.style.display = "";
+            } else {
+                row.style.display = "none";
+            }
+
+        });
+    });
+}
 const studentInput = document.getElementById("student_name");
 const suggestions = document.getElementById("studentSuggestions");
 
@@ -389,21 +420,21 @@ const periodSelect = document.getElementById("period");
 const customDate = document.getElementById("customDate");
 
 function showCustomDate() {
-
-    if (periodSelect.value === "custom_date_range") {
-
+    if (
+        periodSelect &&
+        customDate &&
+        periodSelect.value === "custom_date_range"
+    ) {
         customDate.style.display = "flex";
-
-    } else {
-
+    } else if (customDate) {
         customDate.style.display = "none";
-
     }
 }
 
-periodSelect.addEventListener("change", showCustomDate);
+if (periodSelect) {
+    periodSelect.addEventListener("change", showCustomDate);
+}
 
-// Page load സമയത്തും check ചെയ്യുക
 showCustomDate();
 </script>
      <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
