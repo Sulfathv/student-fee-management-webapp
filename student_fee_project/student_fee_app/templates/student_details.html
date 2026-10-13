@@ -31,7 +31,7 @@
            name="q"
            id="searchInput"
            placeholder="Search name, phone, course, division"
-           value="{{ query }}">
+           value="{{request.GET.q|default:''}}">
 
     <button class="btn btn-outline-primary" type="submit">
         Search

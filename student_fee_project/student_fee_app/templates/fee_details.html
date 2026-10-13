@@ -280,12 +280,12 @@ if (feeSearch) {
 
         rows.forEach(function (row) {
 
-            const student = row.getAttribute("data-student") || "";
-            const paymentMonth = row.getAttribute("data-payment-month") || "";
+            const student = (row.getAttribute("data-student") || "").toLocaleLowerCase().trim();
+            const paymentMonth = (row.getAttribute("data-payment-month") || "").toLowerCase().trim();
 
             if (
-                student.includes(searchValue) ||
-                paymentMonth.includes(searchValue)
+                student.startsWith(searchValue) ||
+                paymentMonth.startsWith(searchValue)
             ) {
                 row.style.display = "";
             } else {
