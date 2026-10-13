@@ -56,7 +56,8 @@
         <thead>
             <tr>
                 <th>Index</th>
-                <th>Student ID</th>
+                <th>Register ID</th>
+                <th>Joining Date</th>
                 <th>Name</th>
                 <th>Phone</th>
                 <th>Course</th>
@@ -76,6 +77,7 @@
                 <tr>
                     <td>{{ forloop.counter }}</td>
                     <td>{{ student.student_reg }}</td>
+                    <td>{{ student.joining_date|date:"d-m-Y"|default:"-" }}</td>
                     <td> <a href="{% url 'payment_details' student.student_id %}" style=" text-decoration:none; color:#160101">{{ student.name|upper }}</a></td>
                     <td>{{ student.phone }}</td>
                     <td>{{ student.course_id.course_name }}</td>

@@ -260,6 +260,7 @@ def addstudent(request):
     if request.method == "POST":
 
         student_reg = request.POST.get("student_reg")
+        
         name = request.POST.get("name")
         phone = request.POST.get("phone")
         course_id = request.POST.get("course_id")
@@ -319,6 +320,7 @@ def addstudent(request):
 
         student = Student_details.objects.create(
             student_reg=student_reg,
+            
             name=name,
             phone=phone,
             course_id=course,
@@ -334,9 +336,16 @@ def addstudent(request):
         # CREATE ENROLLMENT
         # ---------------------------------
 
+        if payment_date:
+            joining_date = date.fromisoformat(payment_date)
+        else:
+            joining_date = date.today()
+        
+
         enrollment = Enrollment.objects.create(
             student=student,
             course=course,
+            enrollment_date=joining_date,
             down_payment=down_payment,
             installment=installment,
             division=division,
@@ -354,15 +363,8 @@ def addstudent(request):
         else:
             installment_amount = Decimal("0.00")
 
-        # ---------------------------------
-        # START DATE
-        # ---------------------------------
-
-        if payment_date:
-            start_date = date.fromisoformat(payment_date)
-        else:
-            start_date = enrollment.enrollment_date
-
+        
+       
         # ---------------------------------
         # CREATE INSTALLMENT FEE ROWS
         # ---------------------------------
@@ -371,8 +373,8 @@ def addstudent(request):
 
             # Calculate month
             total_months = (
-                start_date.year * 12
-                + start_date.month
+                joining_date.year * 12
+                + joining_date.month
                 - 1
                 + i
             )
@@ -680,7 +682,9 @@ class StudentListView(ListView):
             enrollment = Enrollment.objects.filter(
                 student_id=student.student_id,
                 course_id=student.course_id
+                
             ).first()
+            student.joining_date =( enrollment.enrollment_date if enrollment else None)
 
             # Default values
             student.display_installment = "0/" + str(
@@ -688,6 +692,8 @@ class StudentListView(ListView):
             )
 
             student.display_status = "Pending"
+
+            
 
             if enrollment:
 

@@ -43,7 +43,7 @@ class Student_details(models.Model):
 class Enrollment(models.Model):
     student = models.ForeignKey(Student_details, on_delete=models.CASCADE)
     course = models.ForeignKey(Course, on_delete=models.CASCADE)
-    enrollment_date = models.DateField(auto_now_add=True, null=True, blank=True)
+    enrollment_date = models.DateField( null=True, blank=True, default=None)
     down_payment = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     installment = models.IntegerField()
     division = models.CharField(max_length=20, blank=True)
