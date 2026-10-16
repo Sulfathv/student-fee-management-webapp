@@ -139,6 +139,20 @@ class CourseOffer(models.Model):
         default=True
     )
 
+    start_date = models.DateField(null=True, blank=True)
+    end_date = models.DateField(null=True, blank=True)
+
+    @property
+    def is_currently_active(self):
+        from django.utils import timezone
+
+        today = timezone.localdate()
+        return (
+            self.is_active
+            and (self.start_date is None or self.start_date <= today)
+            and (self.end_date is None or self.end_date >= today)
+        )
+
     def __str__(self):
         return f"Course Offer: {self.offer_value}%"
 

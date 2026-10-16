@@ -181,6 +181,10 @@
     .dashboard-table tbody tr:hover { background: #f5f7f0; }
     .dashboard-table .student-name { color: var(--dashboard-ink); font-weight: 650; }
     .dashboard-table .amount-cell { color: #984a31; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .installment-chip { display: inline-flex; padding: 3px 8px; border: 1px solid #e8e6df; border-radius: 4px; background: #f4f3ee; color: #526056; font-family: "JetBrains Mono", monospace; font-size: .7rem; white-space: nowrap; }
+    .dashboard-row-action { min-height: 32px; padding: 6px 11px; border: 0; border-radius: 6px; background: #047857; color: #fff; font-size: .75rem; font-weight: 700; white-space: nowrap; }
+    .dashboard-row-action:hover { background: #065f46; }
+    .dashboard-row-action:focus-visible { outline: 3px solid #34d399; outline-offset: 2px; }
     .dashboard-empty { padding: 44px 20px !important; color: var(--dashboard-muted) !important; text-align: center; }
     .dashboard-empty strong { display: block; margin-bottom: 5px; color: var(--dashboard-ink); font-size: 1rem; }
     .dashboard-empty a { color: #24443d; font-weight: 650; }
@@ -193,6 +197,8 @@
     .dashboard-pagination a { padding: 7px 11px; border: 1px solid var(--dashboard-line); border-radius: 4px; color: var(--dashboard-ink); font-weight: 650; text-decoration: none; }
     .dashboard-pagination a:hover { background: #e8ede4; }
     .dashboard-pagination a[aria-disabled="true"] { opacity: .45; pointer-events: none; }
+    .dashboard-pagination-link { color: #176348; font-size: .8rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
+    .dashboard-pagination-link:hover { color: #104b37; text-decoration: underline; }
 
     .dashboard .modal-content { overflow: hidden; border: 0; border-radius: 16px; box-shadow: 0 24px 70px rgb(15 23 42 / 24%); }
     .dashboard .modal-header, .dashboard .modal-footer { padding: 18px 22px; border-color: var(--dashboard-line); }
@@ -230,62 +236,98 @@
     @media (prefers-reduced-motion: reduce) {
         .dashboard-primary-action { transition: none; }
     }
+
+    /* Stitch dashboard treatment */
+    body:has(.dashboard) { background: #faf9f5 !important; color: #1c2520; }
+    body:has(.dashboard) { font-family: Inter, sans-serif; }
+    body:has(.dashboard) .site-navbar { border: 0; background: #111827; box-shadow: 0 2px 9px rgb(17 24 39 / 18%); }
+    body:has(.dashboard) .site-navbar .container { min-height: 66px; }
+    body:has(.dashboard) .site-brand { color: #fff; }
+    body:has(.dashboard) .site-brand-suite { padding: 3px 8px; border: 1px solid #047857; border-radius: 4px; background: #064e3b; color: #a7f3d0; font-size: .63rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+    body:has(.dashboard) .site-brand-mark { border-radius: 8px; background: #047857; color: #fff; }
+    body:has(.dashboard) .site-nav-link { border-radius: 8px; color: #9ca3af; font-size: .84rem; }
+    body:has(.dashboard) .site-nav-link:hover { background: #1f2937; color: #fff; }
+    body:has(.dashboard) .site-nav-link.active { background: #047857; color: #fff; }
+    .dashboard { --dashboard-ink: #1c2520; --dashboard-muted: #526056; --dashboard-line: #e8e6df; --dashboard-surface: #fff; --dashboard-paper: #faf9f5; max-width: 1680px; padding: 30px clamp(20px, 3vw, 48px) 48px; }
+    .dashboard-breadcrumb { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; color: #718078; font-size: .78rem; }
+    .dashboard-breadcrumb strong { color: #176348; font-weight: 700; }
+    .dashboard-header { align-items: flex-end; margin-bottom: 22px; }
+    .dashboard-title { font-family: "Plus Jakarta Sans", Inter, sans-serif; font-size: clamp(1.65rem, 2.4vw, 2.15rem); font-weight: 750; letter-spacing: -.045em; }
+    .dashboard-subtitle { margin-top: 5px; font-size: .9rem; }
+    .dashboard-header-actions { display: flex; align-items: center; gap: 10px; }
+    .dashboard-month { min-height: 40px; padding: 8px 12px; border: 1px solid #dce4dc; border-radius: 6px; background: #fff; color: #344840; }
+    .dashboard-primary-action { min-height: 40px; padding: 9px 14px; border-color: #176348; border-radius: 6px; background: #176348; font-size: .88rem; }
+    .dashboard-primary-action:hover { background: #104b37; }
+    .dashboard-overview { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 22px; }
+    .dashboard-stat { min-width: 0; padding: 20px; border: 1px solid #e8e6df; border-radius: 12px; background: #fff; box-shadow: 0 1px 3px rgb(28 37 32 / 4%); }
+    .dashboard-stat-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .dashboard-stat-label { margin: 0; color: #526056; font-size: .75rem; font-weight: 700; letter-spacing: .045em; text-transform: uppercase; }
+    .dashboard-stat-icon { display: grid; width: 32px; height: 32px; place-items: center; border: 1px solid #e8e6df; border-radius: 9px; background: #f4f3ee; color: #047857; }
+    .dashboard-stat-value { margin: 12px 0 6px; color: #1c2520; font-family: "JetBrains Mono", monospace; font-size: clamp(1.25rem, 2vw, 1.6rem); font-weight: 650; letter-spacing: -.04em; line-height: 1.1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .dashboard-stat-note { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; color: #526056; font-size: .78rem; }
+    .dashboard-stat-note strong { color: #047857; font-family: "JetBrains Mono", monospace; font-weight: 600; }
+    .dashboard-stat--collected { border-color: #a7f3d0; background: linear-gradient(135deg, #fff 70%, #ecfdf5); }
+    .dashboard-stat--collected .dashboard-stat-label, .dashboard-stat--collected .dashboard-stat-value { color: #047857; }
+    .dashboard-stat--overdue .dashboard-stat-icon { background: #fff0ed; color: #bd4c3d; }
+    .dashboard-stat--overdue .dashboard-stat-value { color: #dc2626; }
+    .dashboard-progress { height: 6px; margin-top: 9px; overflow: hidden; border-radius: 999px; background: #e8e6df; }
+    .dashboard-progress span { display: block; height: 100%; border-radius: inherit; background: #047857; }
+    .dashboard-panel { border: 1px solid #e8e6df; border-radius: 12px; box-shadow: 0 1px 4px rgb(28 37 32 / 4%); }
+    .dashboard-panel + .dashboard-panel { margin-top: 18px; }
+    .dashboard-panel-header { padding: 20px; background: #fff; }
+    .dashboard-panel-title { font-size: 1rem; }
+    .dashboard-panel-description { font-size: .82rem; }
+    .dashboard-filter select { min-height: 36px; border-radius: 6px; }
+    .dashboard-filter .dashboard-filter-submit { min-height: 36px; border-radius: 6px; background: #176348; }
+    .dashboard-table { min-width: 820px; }
+    .dashboard-table thead { background: #f7f6f0; }
+    .dashboard-table th { padding: 11px 14px; color: #748078; font-size: .72rem; letter-spacing: .04em; text-transform: uppercase; }
+    .dashboard-table td { padding: 12px 14px; color: #42554b; font-size: .83rem; }
+    .dashboard-table tbody tr:hover { background: #f8faf7; }
+    .dashboard .modal-content { border-radius: 10px; }
+    @media (max-width: 900px) { .dashboard-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 640px) {
+        .dashboard { padding: 24px 16px 34px; }
+        .dashboard-header-actions { width: 100%; flex-wrap: wrap; }
+        .dashboard-month { flex: 1; }
+        .dashboard-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+        .dashboard-stat { padding: 14px; }
+        .dashboard-stat-label { font-size: .67rem; }
+        .dashboard-stat-value { font-size: 1.3rem; }
+        .dashboard-panel-header { padding: 16px; }
+    }
 </style>
 
 <main class="dashboard" id="main-content" tabindex="-1">
+    <p class="dashboard-breadcrumb"><span>Accounts &amp; Operations</span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i><strong>Dashboard</strong><span>· {{ selected_month_label|default:"All time" }}</span></p>
     <header class="dashboard-header">
         <div>
-            <h1 class="dashboard-title">Fee overview</h1>
-            <p class="dashboard-subtitle">Keep every installment in view.</p>
+            <h1 class="dashboard-title">Fee &amp; Accounts Dashboard</h1>
+            <p class="dashboard-subtitle">Track student fee collection, upcoming installments, and recent receipts.</p>
         </div>
-        <button class="dashboard-primary-action" type="button" data-bs-toggle="modal" data-bs-target="#addPaymentModal">
-            <i class="fa-solid fa-plus" aria-hidden="true"></i>
-            Add Payment
-        </button>
+        <div class="dashboard-header-actions">
+        
+            <button class="dashboard-primary-action" type="button" data-bs-toggle="modal" data-bs-target="#addPaymentModal"><i class="fa-solid fa-plus" aria-hidden="true"></i> Add Payment</button>
+        </div>
     </header>
 
     <section class="dashboard-overview" aria-label="Fee summary">
-        <article class="dashboard-focus" aria-labelledby="outstanding-label">
-            <div>
-                <h2 class="dashboard-focus-label" id="outstanding-label">{% if selected_month_label %}Due in {{ selected_month_label }}{% else %}Total pending{% endif %}</h2>
-                <p class="dashboard-focus-value"><span data-currency="{{ pending_fees }}">₹{{ pending_fees|floatformat:2 }}</span></p>
-            </div>
-            <p class="dashboard-focus-note">{% if selected_month_label %}Unpaid installments due this month{% else %}All unpaid installments across enrollments{% endif %}</p>
-        </article>
-        <div>
-            <h2 class="dashboard-facts-title">At a glance</h2>
-            <dl class="dashboard-facts">
-                <div class="dashboard-fact">
-                    <dt>Total fee plan</dt>
-                    <dd><span data-currency="{{ total_fees }}">₹{{ total_fees|floatformat:2 }}</span></dd>
-                </div>
-                <div class="dashboard-fact">
-                    <dt>{% if selected_month_label %}Collected in {{ selected_month_label }}{% else %}Collected all time{% endif %}</dt>
-                    <dd><span data-currency="{{ collected_fees }}">₹{{ collected_fees|floatformat:2 }}</span></dd>
-                </div>
-                <div class="dashboard-fact">
-                    <dt>Students enrolled</dt>
-                    <dd>{{ total_students|default:0 }}</dd>
-                </div>
-            </dl>
-        </div>
+        <article class="dashboard-stat"><div class="dashboard-stat-top"><h2 class="dashboard-stat-label">Total Students</h2><span class="dashboard-stat-icon"><i class="fa-solid fa-users" aria-hidden="true"></i></span></div><p class="dashboard-stat-value">{{ total_students|default:0 }}</p><p class="dashboard-stat-note">Active student records</p></article>
+        <article class="dashboard-stat"><div class="dashboard-stat-top"><h2 class="dashboard-stat-label">Total Course Fees</h2><span class="dashboard-stat-icon"><i class="fa-solid fa-book-open" aria-hidden="true"></i></span></div><p class="dashboard-stat-value"><span data-currency="{{ total_fees }}">₹{{ total_fees|floatformat:2 }}</span></p><p class="dashboard-stat-note">Across all enrollments</p></article>
+        <article class="dashboard-stat dashboard-stat--collected"><div class="dashboard-stat-top"><h2 class="dashboard-stat-label">Fees Collected</h2><span class="dashboard-stat-icon"><i class="fa-solid fa-circle-check" aria-hidden="true"></i></span></div><p class="dashboard-stat-value"><span data-currency="{{ collected_fees }}">₹{{ collected_fees|floatformat:2 }}</span></p><div class="dashboard-stat-note"><span>{% if selected_month_label %}Collected in {{ selected_month_label }}{% else %}Collected all time{% endif %}</span><strong>{{ collection_rate }}%</strong></div><div class="dashboard-progress" role="progressbar" aria-label="Collection rate" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ collection_rate }}"><span style="width:{{ collection_rate }}%"></span></div></article>
+        <article class="dashboard-stat dashboard-stat--overdue"><div class="dashboard-stat-top"><h2 class="dashboard-stat-label">Pending / Overdue</h2><span class="dashboard-stat-icon"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span></div><p class="dashboard-stat-value"><span data-currency="{{ pending_fees }}">₹{{ pending_fees|floatformat:2 }}</span></p><p class="dashboard-stat-note">{{ overdue_installments }} overdue · ₹{{ overdue_fees|floatformat:2 }} past due</p></article>
     </section>
 
     <section class="dashboard-panel" aria-labelledby="pending-fees-title">
         <div class="dashboard-panel-header">
             <div>
-                <h2 class="dashboard-panel-title" id="pending-fees-title">Unpaid installments</h2>
+                <h2 class="dashboard-panel-title" id="pending-fees-title">Installments Due &amp; Overdue <span class="fee-status fee-status--overdue">{{ overdue_installments }} overdue</span></h2>
                 <p class="dashboard-panel-description">{% if selected_month_label %}Showing installments due in {{ selected_month_label }}.{% else %}Showing all unpaid installments, ordered by due date.{% endif %}</p>
             </div>
             <form class="dashboard-filter" method="get">
                 <div>
-                    <label for="month-filter">Filter by month</label>
-                    <select id="month-filter" name="month">
-                        <option value="" {% if not selected_month %}selected{% endif %}>All Months</option>
-                        {% for value, label in months %}
-                            <option value="{{ value }}" {% if selected_month == value %}selected{% endif %}>{{ label }}</option>
-                        {% endfor %}
-                    </select>
+                    <label class="visually-hidden" for="installment-month-filter">Filter by month</label>
+                    <select id="installment-month-filter" name="month"><option value="" {% if not selected_month %}selected{% endif %}>All Months</option>{% for value, label in months %}<option value="{{ value }}" {% if selected_month == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
                 </div>
                 <button class="btn dashboard-filter-submit" type="submit">Apply</button>
             </form>
@@ -295,31 +337,29 @@
             <table class="dashboard-table">
                 <thead>
                     <tr>
-                        <th scope="col">#</th>
-                        <th scope="col">Student Name</th>
-                        <th scope="col">Registration Number</th>
+                        <th scope="col">Student &amp; Roll Number</th>
                         <th scope="col">Course</th>
-                        <th scope="col">Installment</th>
+                        <th scope="col">Installment Cycle</th>
                         <th scope="col">Due Date</th>
-                        <th scope="col">Status</th>
-                        <th scope="col">Pending Amount</th>
+                        <th scope="col">Remaining Fee</th>
+                        <th scope="col">Payment Status</th>
+                        <th scope="col">Immediate Action</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for row in pending_fee_rows %}
                         <tr>
-                            <td>{{ page_obj.start_index|add:forloop.counter0 }}</td>
-                            <td class="student-name">{{ row.enrollment__student__name }}</td>
-                            <td>{{ row.enrollment__student__student_reg }}</td>
+                            <td><span class="student-name">{{ row.enrollment__student__name }}</span><br><small class="text-muted">{{ row.enrollment__student__student_reg }}</small></td>
                             <td>{{ row.enrollment__course__course_name }}</td>
-                            <td>{{ row.installment_number }}</td>
+                            <td><span class="installment-chip">Installment #{{ row.installment_number }}</span></td>
                             <td>{{ row.due_date|date:"j M Y" }}</td>
-                            <td><span class="fee-status fee-status--{{ row.due_status_class }}">{{ row.due_status }}</span></td>
                             <td class="amount-cell"><span data-currency="{{ row.balance }}">₹{{ row.balance|floatformat:2 }}</span></td>
+                            <td><span class="fee-status fee-status--{{ row.due_status_class }}">{{ row.due_status }}</span></td>
+                            <td><button class="dashboard-row-action" type="button" data-bs-toggle="modal" data-bs-target="#addPaymentModal" data-student-name="{{ row.enrollment__student__name|escape }}">Record Pay</button></td>
                         </tr>
                     {% empty %}
                         <tr>
-                            <td class="dashboard-empty" colspan="8">
+                            <td class="dashboard-empty" colspan="7">
                                 <strong>{% if selected_month_label %}No unpaid installments due in {{ selected_month_label }}{% else %}All fees are up to date{% endif %}</strong>
                                 {% if selected_month_label %}<a href="{% url 'home' %}">View all pending fees</a>{% else %}There are no outstanding installments right now.{% endif %}
                             </td>
@@ -343,6 +383,15 @@
                 {% endif %}
             </nav>
         {% endif %}
+    </section>
+
+    <section class="dashboard-panel" aria-labelledby="recent-payments-title">
+        <div class="dashboard-panel-header"><div><h2 class="dashboard-panel-title" id="recent-payments-title">Recent Fee Receipts &amp; Transactions</h2><p class="dashboard-panel-description">Latest payment activity across enrollments.</p></div><span class="fee-status fee-status--upcoming"><i class="fa-solid fa-circle-check me-1" aria-hidden="true"></i> Latest receipts</span></div>
+        <div class="dashboard-table-wrap" role="region" aria-label="Recent payments" tabindex="0">
+            <table class="dashboard-table"><thead><tr><th scope="col">Receipt</th><th scope="col">Student Name</th><th scope="col">Enrolled Program</th><th scope="col">Payment Date &amp; Mode</th><th scope="col">Amount Paid</th><th scope="col">Balance Due</th><th scope="col">Details</th></tr></thead>
+                <tbody>{% for payment in latest_payments %}<tr><td><span class="student-name">RCPT-{{ payment.id }}</span></td><td class="student-name">{{ payment.enrollment.student.name }}<br><small class="text-muted">{{ payment.enrollment.student.student_reg }}</small></td><td>{{ payment.enrollment.course.course_name }}</td><td>{{ payment.payment_date|date:"j M Y" }}<br><small class="text-muted">{{ payment.payment_type }}</small></td><td class="amount-cell" style="color:#176348"><span data-currency="{{ payment.payment_amount }}">₹{{ payment.payment_amount|floatformat:2 }}</span></td><td><span data-currency="{{ payment.home_balance }}">₹{{ payment.home_balance|floatformat:2 }}</span></td><td><a class="dashboard-pagination-link" href="{% url 'payment_details' payment.enrollment.student.student_id %}">View <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a></td></tr>{% empty %}<tr><td class="dashboard-empty" colspan="7"><strong>No payments recorded yet</strong>Receipts will appear here after the first fee payment.</td></tr>{% endfor %}</tbody>
+            </table>
+        </div>
     </section>
 
     <div class="modal fade" id="addPaymentModal" tabindex="-1" aria-labelledby="addPaymentModalLabel" aria-hidden="true">
@@ -410,6 +459,13 @@
 
     document.querySelectorAll("[data-currency]").forEach((element) => {
         element.textContent = formatCurrency(element.dataset.currency);
+    });
+
+    document.getElementById("addPaymentModal").addEventListener("show.bs.modal", (event) => {
+        const studentName = event.relatedTarget?.dataset.studentName;
+        if (!studentName) return;
+        studentInput.value = studentName;
+        studentInput.dispatchEvent(new Event("input", { bubbles: true }));
     });
 
     function updateSelectedBalance() {
@@ -526,3 +582,4 @@
 })();
 </script>
 {% endblock %}
+

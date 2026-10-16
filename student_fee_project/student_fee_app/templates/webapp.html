@@ -1,3 +1,4 @@
+{% load user_roles %}
 {% load static %}
 <!DOCTYPE html>
 <html lang="en">
@@ -7,22 +8,25 @@
     <title>Student Fee Manager</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css" integrity="sha512-QeR2VH+lsBE5LSAe1Q5EnTBbe7XTBubt8dG93Y7gidSgdMCr8nVqKcfKAMyN96SV8KDbZVTDXChatu5G2KQGzg==" crossorigin="anonymous" referrerpolicy="no-referrer">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet">
  
     <style>
         .site-navbar {
             position: sticky;
             top: 0;
             z-index: 2000;
-            border-bottom: 1px solid #cdd8d1;
-            background: rgb(251 252 248 / 96%);
-            box-shadow: 0 3px 14px rgb(31 55 51 / 5%);
+            border: 0;
+            background: #111827;
+            box-shadow: 0 2px 9px rgb(17 24 39 / 18%);
             backdrop-filter: blur(12px);
         }
         .site-navbar .container {
             display: flex;
             width: 100%;
             max-width: 2160px;
-            min-height: 68px;
+            min-height: 66px;
             align-items: center;
             justify-content: space-between;
             gap: 24px;
@@ -35,39 +39,60 @@
             flex: 0 0 auto;
             align-items: center;
             gap: 10px;
-            color: #1f3733;
+            color: #fff;
             font-size: 1rem;
             font-weight: 750;
             text-decoration: none;
         }
+        .site-brand-name { font-family: "Plus Jakarta Sans", Inter, sans-serif; font-size: 1.04rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
         .site-brand-mark {
             display: grid;
             width: 36px;
             height: 36px;
             place-items: center;
-            border-radius: 11px;
-            background: #24443d;
+            border-radius: 8px;
+            background: #047857;
             color: #fff;
         }
-        .site-nav-links { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+        .site-nav-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; margin-left: auto; }
+        .site-brand-suite { padding: 3px 8px; border: 1px solid #047857; border-radius: 4px; background: #064e3b; color: #a7f3d0; font-size: .63rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
         .site-nav-link {
             display: inline-flex;
             min-height: 40px;
             align-items: center;
             padding: 8px 12px;
             border-radius: 8px;
-            color: #52675f;
-            font-size: .92rem;
+            color: #9ca3af;
+            font-size: .84rem;
             font-weight: 600;
             text-decoration: none;
             transition: background-color .16s ease, color .16s ease;
         }
-        .site-nav-link:hover, .site-nav-link.active { background: #e8ede4; color: #24443d; }
+        .site-nav-link:hover { background: #1f2937; color: #fff; }
+        .site-nav-link.active { background: #047857; color: #fff; }
         .site-nav-link:focus-visible, .site-brand:focus-visible {
             outline: 3px solid #b78b3e;
             outline-offset: 3px;
         }
-        .skip-link {
+        .profile-menu { position: relative; flex: 0 0 auto; color: #f8fafc; }
+        .profile-trigger { display: flex; align-items: center; gap: 10px; padding: 5px 9px; border: 1px solid transparent; border-radius: 12px; background: transparent; color: inherit; cursor: pointer; list-style: none; transition: background .18s,border-color .18s; }
+        .profile-trigger::-webkit-details-marker { display: none; }
+        .profile-trigger:hover, .profile-menu[open] .profile-trigger { border-color: #35574b; background: #1f2937; }
+        .profile-avatar { display: grid; width: 42px; height: 42px; flex: 0 0 42px; place-items: center; border-radius: 50%; background: #047857; color: #fff; font-size: 1rem; font-weight: 750; }
+        .profile-summary { display: flex; min-width: 100px; flex-direction: column; text-align: left; line-height: 1.25; }
+        .profile-full-name { max-width: 180px; overflow: hidden; color: #fff; font-size: .84rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+        .profile-username { margin-top: 3px; color: #aab7b1; font-size: .74rem; }
+        .profile-chevron { color: #aab7b1; font-size: .75rem; transition: transform .18s; }
+        .profile-menu[open] .profile-chevron { transform: rotate(180deg); }
+        .profile-dropdown { position: absolute; top: calc(100% + 12px); right: 0; z-index: 2050; width: 260px; padding: 9px; border: 1px solid #dce4dc; border-radius: 14px; background: #fffefa; box-shadow: 0 18px 45px #071b1433; color: #1f2933; animation: profile-in .16s ease-out; }
+        @keyframes profile-in { from { opacity: 0; transform: translateY(-5px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        .profile-dropdown-heading { padding: 10px 11px 12px; border-bottom: 1px solid #e7ece7; }
+        .profile-dropdown-heading strong,.profile-dropdown-heading span { display:block; overflow-wrap:anywhere; }
+        .profile-dropdown-heading strong { font-size: .91rem; }
+        .profile-dropdown-heading span { margin-top: 4px; color: #68756f; font-size: .8rem; }
+        .profile-dropdown a,.profile-logout { display: block; width: 100%; padding: 10px 11px; border: 0; border-radius: 9px; background: none; color: #34423b; font: inherit; font-size: .87rem; text-align: left; text-decoration: none; }
+        .profile-dropdown a:hover,.profile-logout:hover { background: #edf5ef; color: #065f46; }
+        .profile-logout { cursor: pointer; }        .skip-link {
             position: absolute;
             top: 8px;
             left: 8px;
@@ -82,9 +107,10 @@
         .site-messages { width: 100%; max-width: 2160px; margin: 14px auto 0; padding: 0 clamp(24px, 3.2vw, 64px); box-sizing: border-box; }
         .site-messages .alert { margin-bottom: 8px; }
         @media (max-width: 640px) {
-            .site-navbar .container { min-height: 0; align-items: flex-start; flex-direction: column; gap: 8px; padding: 10px 18px; }
-            .site-nav-links { width: 100%; gap: 3px; }
+            .site-navbar .container { min-height: 0; align-items: stretch; flex-direction: column; gap: 8px; padding: 10px 18px; }
+            .site-nav-links { width: 100%; justify-content: flex-end; gap: 3px; margin-left: 0; }
             .site-nav-link { min-height: 38px; padding: 7px 9px; font-size: .84rem; }
+            .profile-menu { align-self: flex-end; }
             .site-messages { padding: 0 18px; }
         }
         @media (prefers-reduced-motion: reduce) {
@@ -95,21 +121,26 @@
   
   </head>
 <body style="background-color: #eef2ec;">
-{% if request.resolver_match.url_name == 'home' %}
+{% if request.resolver_match.url_name == 'home' or request.resolver_match.url_name == 'student_details' or request.resolver_match.url_name == 'course_details' or request.resolver_match.url_name == 'fee_details' or request.resolver_match.url_name == 'addstudent' %}
     <a class="skip-link" href="#main-content">Skip to content</a>
 {% endif %}
 <header class="site-navbar">
     <nav class="container" aria-label="Main navigation">
         <a class="site-brand" href="{% url 'home' %}">
-            <span class="site-brand-mark" aria-hidden="true"><i class="fa-solid fa-graduation-cap"></i></span>
-            <span>Student Fee Manager</span>
+            <span class="site-brand-mark" aria-hidden="true"><i class="fa-solid {% if request.resolver_match.url_name == 'home' or request.resolver_match.url_name == 'student_details' or request.resolver_match.url_name == 'course_details' or request.resolver_match.url_name == 'fee_details' %}fa-building-columns{% else %}fa-graduation-cap{% endif %}"></i></span>
+            <span class="site-brand-name">{% if request.resolver_match.url_name == 'home' or request.resolver_match.url_name == 'student_details' or request.resolver_match.url_name == 'course_details' or request.resolver_match.url_name == 'fee_details' %}GTEC{% else %}Student Fee Manager{% endif %}</span>
+            {% if request.resolver_match.url_name == 'home' or request.resolver_match.url_name == 'student_details' or request.resolver_match.url_name == 'course_details' or request.resolver_match.url_name == 'fee_details' %}<span class="site-brand-suite">Fee Management Suite</span>{% endif %}
         </a>
         <div class="site-nav-links">
-            <a href="{% url 'home' %}" class="site-nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}" {% if request.resolver_match.url_name == 'home' %}aria-current="page"{% endif %}>Home</a>
+            <a href="{% url 'home' %}" class="site-nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}" {% if request.resolver_match.url_name == 'home' %}aria-current="page"{% endif %}>{% if request.resolver_match.url_name == 'home' or request.resolver_match.url_name == 'student_details' or request.resolver_match.url_name == 'course_details' or request.resolver_match.url_name == 'fee_details' %}Dashboard{% else %}Home{% endif %}</a>
             <a href="{% url 'student_details' %}" class="site-nav-link {% if request.resolver_match.url_name == 'student_details' %}active{% endif %}" {% if request.resolver_match.url_name == 'student_details' %}aria-current="page"{% endif %}>Students</a>
             <a href="{% url 'course_details' %}" class="site-nav-link {% if request.resolver_match.url_name == 'course_details' %}active{% endif %}" {% if request.resolver_match.url_name == 'course_details' %}aria-current="page"{% endif %}>Courses</a>
             <a href="{% url 'fee_details' %}" class="site-nav-link {% if request.resolver_match.url_name == 'fee_details' %}active{% endif %}" {% if request.resolver_match.url_name == 'fee_details' %}aria-current="page"{% endif %}>Fee Management</a>
         </div>
+        {% if request.user.is_authenticated %}
+        {% firstof request.user.get_full_name request.user.username as profile_name %}
+        <details class="profile-menu"><summary class="profile-trigger" aria-label="Open user profile menu"><span class="profile-avatar" aria-hidden="true">{{ profile_name|slice:":1"|upper }}</span><i class="fa-solid fa-chevron-down profile-chevron" aria-hidden="true"></i></summary><div class="profile-dropdown"><div class="profile-dropdown-heading"><strong>{{ profile_name }}</strong><span>@{{ request.user.username }}</span><span>User Type: {% if request.user.is_superuser %}Administrator{% elif request.user|is_readonly_user %}User{% elif request.user.is_staff %}Staff{% else %}User{% endif %}</span></div><a href="{% url 'add_user' %}">Add User</a><a href="{% url 'password_reset' %}">Reset Password</a><form method="post" action="{% url 'delete_account' %}" onsubmit="return confirm('Delete your account permanently? This cannot be undone.');">{% csrf_token %}<button class="profile-logout" type="submit">Delete Account</button></form><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="profile-logout" type="submit">Logout</button></form></div></details>
+        {% endif %}
     </nav>
 </header>
 
@@ -131,3 +162,14 @@
 </body>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
 </html>
+
+
+
+
+
+
+
+
+
+
+
