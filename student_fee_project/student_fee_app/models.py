@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 
 # Create your models here.
@@ -157,3 +158,47 @@ class CourseOffer(models.Model):
         return f"Course Offer: {self.offer_value}%"
 
     
+
+class UserTOTP(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="totp_settings")
+    secret = models.CharField(max_length=64)
+    enabled = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"TOTP settings for {self.user.username}"
+
+
+class DeletionAudit(models.Model):
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="deletion_audits",
+    )
+    actor_username = models.CharField(max_length=150)
+    object_type = models.CharField(max_length=80)
+    object_id = models.CharField(max_length=80)
+    object_label = models.CharField(max_length=255)
+    reason = models.TextField()
+    deleted_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-deleted_at", "-id"]
+
+    def __str__(self):
+        return f"{self.object_type} {self.object_label} deleted by {self.actor_username}"
+
+
+class AdminProfileSetup(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="admin_profile_setup",
+    )
+    completed = models.BooleanField(default=False)
+
+    def __str__(self):
+        return f"Administrator setup for {self.user.get_username()}"
+

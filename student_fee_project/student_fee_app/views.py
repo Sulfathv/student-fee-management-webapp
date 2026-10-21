@@ -1,4 +1,4 @@
-from django.contrib.auth import authenticate, login, logout, get_user_model
+from django.contrib.auth import authenticate, login, logout, get_user_model, update_session_auth_hash
 from django.contrib.auth.models import Group
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.csrf import ensure_csrf_cookie
@@ -8,6 +8,13 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError
 
 from decimal import Decimal, InvalidOperation
+import base64
+import hashlib
+import hmac
+import secrets
+import struct
+import time
+from urllib.parse import quote
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models.aggregates import Max, Sum
@@ -16,7 +23,7 @@ from django.forms import models
 from django.shortcuts import redirect, render,get_object_or_404
 from django.http import HttpResponse, HttpResponseForbidden, JsonResponse
 from django.template import context
-from .models import  Course, Payment,Student_details, Fee ,Enrollment, CourseOffer
+from .models import Course, Payment, Student_details, Fee, Enrollment, CourseOffer, UserTOTP, DeletionAudit, AdminProfileSetup
 from django .views import View
 from django. views.generic import ListView, DetailView
 from django.db.models import Count,Q
@@ -27,6 +34,38 @@ from django.contrib import messages
 from calendar import monthrange
 from functools import wraps
 
+def generate_totp_secret():
+    return base64.b32encode(secrets.token_bytes(20)).decode("ascii").rstrip("=")
+
+def totp_code(secret, timestamp=None):
+    timestamp = time.time() if timestamp is None else timestamp
+    key = base64.b32decode(secret + "=" * ((8 - len(secret) % 8) % 8), casefold=True)
+    counter = int(timestamp // 30)
+    digest = hmac.new(key, struct.pack(">Q", counter), hashlib.sha1).digest()
+    offset = digest[-1] & 0x0F
+    value = struct.unpack(">I", digest[offset:offset + 4])[0] & 0x7FFFFFFF
+    return f"{value % 1_000_000:06d}"
+
+def verify_totp(secret, code, timestamp=None):
+    timestamp = time.time() if timestamp is None else timestamp
+    if not code or len(code) != 6 or not code.isdigit():
+        return False
+    return any(hmac.compare_digest(totp_code(secret, timestamp + offset * 30), code) for offset in (-1, 0, 1))
+
+def promote_first_login_to_admin(user):
+    User = get_user_model()
+    with transaction.atomic():
+        if not User.objects.select_for_update().filter(is_superuser=True).exists():
+            User.objects.exclude(pk=user.pk).update(is_staff=False, is_superuser=False)
+            user.is_staff = True
+            user.is_superuser = True
+            user.save(update_fields=['is_staff', 'is_superuser'])
+
+def admin_profile_setup_required(user):
+    if not user.is_superuser:
+        return False
+    setup, _ = AdminProfileSetup.objects.get_or_create(user=user)
+    return not setup.completed
 def fresh_page(view_func):
     return never_cache(ensure_csrf_cookie(view_func))
 
@@ -41,13 +80,16 @@ def entry_view(request):
 @never_cache
 def signup_view(request):
     add_user_page = request.resolver_match.url_name == 'add_user'
-    if request.user.is_authenticated and not request.user.is_staff and not add_user_page:
+    if add_user_page and not request.user.is_superuser:
+        return redirect('home' if request.user.is_authenticated else 'login')
+    if request.user.is_authenticated and not request.user.is_superuser and not add_user_page:
         return redirect('home')
     User = get_user_model()
+    if not add_user_page and User.objects.exists():
+        return redirect('home' if request.user.is_authenticated else 'login')
     first_account = not User.objects.exists()
     readonly_account = add_user_page or not first_account
-    can_create_staff = bool(add_user_page and request.user.is_authenticated and request.user.is_staff)
-    user_type = 'readonly' if readonly_account else 'staff'
+    user_type = 'user' if readonly_account else 'admin'
     if request.method == 'POST':
         full_name = request.POST.get('full_name', '').strip()
         username = request.POST.get('username', '').strip()
@@ -55,21 +97,23 @@ def signup_view(request):
         confirmation = request.POST.get('confirm_password', '')
         errors = []
         if add_user_page:
-            user_type = request.POST.get('user_type', 'readonly')
-            if user_type not in {'readonly', 'staff'}:
-                errors.append('Choose a valid user type.')
-                user_type = 'readonly'
-            if user_type == 'staff' and not can_create_staff:
-                errors.append('You are not allowed to create a Staff account.')
-                user_type = 'readonly'
-            readonly_account = user_type != 'staff'
+            user_type = request.POST.get('user_type', 'user')
+            if user_type != 'user':
+                errors.append('New accounts can only be created as User accounts.')
+                user_type = 'user'
+            readonly_account = True
         if not all((full_name, username, password, confirmation)):
             errors.append('Complete all fields to create your account.')
         if password != confirmation:
             errors.append('The passwords do not match.')
         if User.objects.filter(username__iexact=username).exists():
             errors.append('That username is already in use.')
-        candidate = User(username=username, first_name=full_name, is_staff=(first_account and not add_user_page) or user_type == 'staff')
+        candidate = User(
+            username=username,
+            first_name=full_name,
+            is_staff=first_account and not add_user_page,
+            is_superuser=first_account and not add_user_page,
+        )
         try:
             validate_password(password, candidate)
         except ValidationError as exc:
@@ -84,29 +128,21 @@ def signup_view(request):
             except IntegrityError:
                 errors.append('That username is already in use.')
             else:
-                if readonly_account:
-                    message = 'The user account was created as read-only.'
-                elif user_type == 'staff' or first_account:
-                    message = 'The Staff account was created successfully.'
-                else:
-                    message = 'The user account was created successfully.'
-                messages.success(request, message)
+                messages.success(request, 'The user account was created.' if readonly_account else 'The first account was created as Administrator.')
                 return redirect('home' if request.user.is_authenticated else 'login')
         return render(request, 'signup.html', {
             'errors': errors, 'full_name': full_name, 'username': username,
-            'show_user_type': add_user_page, 'can_create_staff': can_create_staff,
-            'user_type': user_type,
+            'show_user_type': add_user_page, 'user_type': user_type,
         })
     return render(request, 'signup.html', {
-        'show_user_type': add_user_page, 'can_create_staff': can_create_staff,
-        'user_type': user_type,
+        'show_user_type': add_user_page, 'user_type': user_type,
     })
 def write_access_required(view_func):
     @wraps(view_func)
     def _wrapped(request, *args, **kwargs):
         if not request.user.is_authenticated:
             return redirect('login')
-        if request.user.groups.filter(name='Read-only users').exists():
+        if not request.user.is_superuser:
             return HttpResponseForbidden('This account has read-only access.')
         return view_func(request, *args, **kwargs)
     return _wrapped
@@ -118,6 +154,7 @@ def password_reset_view(request):
         username = request.user.username if is_authenticated else request.POST.get('username', '').strip()
         password = request.POST.get('new_password', '')
         confirmation = request.POST.get('confirm_new_password', '')
+        totp_code_value = request.POST.get('totp_code', '').strip()
         user = request.user if is_authenticated else get_user_model().objects.filter(username__iexact=username).first()
         errors = []
         if not all((username, password, confirmation)):
@@ -126,6 +163,9 @@ def password_reset_view(request):
             errors.append('No account was found for that username.')
         if password != confirmation:
             errors.append('The passwords do not match.')
+        totp = UserTOTP.objects.filter(user=user, enabled=True).first() if user else None
+        if totp and not verify_totp(totp.secret, totp_code_value):
+            errors.append('Enter a valid current authenticator code to reset this password.')
         if user and password:
             try:
                 validate_password(password, user)
@@ -138,34 +178,236 @@ def password_reset_view(request):
                 logout(request)
             messages.success(request, 'Your password was updated. Please log in.')
             return redirect('login')
-        return render(request, 'password_reset.html', {'errors': errors, 'username': username})
-    return render(request, 'password_reset.html', {'username': request.user.username if is_authenticated else ''})
+        return render(request, 'password_reset.html', {
+            'errors': errors, 'username': username, 'totp_required': bool(totp),
+        })
+    return render(request, 'password_reset.html', {
+        'username': request.user.username if is_authenticated else '',
+    })
 @ensure_csrf_cookie
 @never_cache
 def login_view(request):
+    pending_user_id = request.session.get('pending_totp_user_id')
+    if request.method == 'GET' and request.GET.get('cancel_totp') == '1':
+        request.session.pop('pending_totp_user_id', None)
+        pending_user_id = None
     if request.user.is_authenticated:
-        return redirect('home')  # Redirect to the home page if the user is already logged in
+        if request.session.get('needs_admin_first_login_setup'):
+            return redirect('admin_first_login_setup')
+        return redirect('home')
+    if request.method == 'POST' and pending_user_id:
+        user = get_user_model().objects.filter(pk=pending_user_id, is_active=True).first()
+        totp = UserTOTP.objects.filter(user=user, enabled=True).first() if user else None
+        code = request.POST.get('totp_code', '').strip()
+        if user and totp and verify_totp(totp.secret, code):
+            request.session.pop('pending_totp_user_id', None)
+            promote_first_login_to_admin(user)
+            needs_setup = admin_profile_setup_required(user)
+            login(request, user)
+            if needs_setup:
+                request.session['needs_admin_first_login_setup'] = True
+                return redirect('admin_first_login_setup')
+            return redirect('home')
+        return render(request, 'login.html', {
+            'requires_totp': True,
+            'username': user.username if user else '',
+            'error_message': 'The authenticator code is invalid. Try the current code from your app.',
+        })
     if request.method == 'POST':
         username = request.POST.get('username', '').strip()
         password = request.POST.get('password', '')
         user = authenticate(request, username=username, password=password)
         if user is not None:
+            totp = UserTOTP.objects.filter(user=user, enabled=True).first()
+            if totp:
+                request.session['pending_totp_user_id'] = user.pk
+                return render(request, 'login.html', {'requires_totp': True, 'username': user.username})
+            promote_first_login_to_admin(user)
+            needs_setup = admin_profile_setup_required(user)
             login(request, user)
-            return redirect('home')  # Redirect to the home page after successful login
+            if needs_setup:
+                request.session['needs_admin_first_login_setup'] = True
+                return redirect('admin_first_login_setup')
+            return redirect('home')
+        return render(request, 'login.html', {'error_message': 'Invalid username or password.'})
+    if pending_user_id:
+        user = get_user_model().objects.filter(pk=pending_user_id).first()
+        if user:
+            return render(request, 'login.html', {'requires_totp': True, 'username': user.username})
+    return render(request, 'login.html')
+
+
+@ensure_csrf_cookie
+@never_cache
+@login_required
+def admin_first_login_setup_view(request):
+    if not request.user.is_superuser or not request.session.get('needs_admin_first_login_setup'):
+        return redirect('home')
+
+    user = request.user
+    setup, _ = AdminProfileSetup.objects.get_or_create(user=user)
+    if setup.completed:
+        request.session.pop('needs_admin_first_login_setup', None)
+        return redirect('home')
+    full_name = user.get_full_name()
+    username = user.username
+    errors = []
+
+    if request.method == 'POST':
+        full_name = request.POST.get('full_name', '').strip()
+        username = request.POST.get('username', '').strip()
+        password = request.POST.get('password', '')
+        confirmation = request.POST.get('confirm_password', '')
+        User = get_user_model()
+        first_name, _, last_name = full_name.partition(' ')
+        candidate = User(username=username, first_name=first_name, last_name=last_name)
+
+        if not all((full_name, username, password, confirmation)):
+            errors.append('Complete all fields to finish administrator setup.')
+        if password != confirmation:
+            errors.append('The passwords do not match.')
+        if username and username.casefold() == user.username.casefold():
+            errors.append('Choose a new username to replace your initial sign-in username.')
+        if User.objects.filter(username__iexact=username).exclude(pk=user.pk).exists():
+            errors.append('That username is already in use.')
+        try:
+            User._meta.get_field('username').clean(username, candidate)
+        except ValidationError as exc:
+            errors.extend(exc.messages)
+        if password:
+            if user.check_password(password):
+                errors.append('Choose a new password to replace your initial sign-in password.')
+            try:
+                validate_password(password, candidate)
+            except ValidationError as exc:
+                errors.extend(exc.messages)
+
+        if not errors:
+            user.username = username
+            user.first_name = first_name
+            user.last_name = last_name
+            user.set_password(password)
+            user.save(update_fields=['username', 'first_name', 'last_name', 'password'])
+            setup.completed = True
+            setup.save(update_fields=['completed'])
+            update_session_auth_hash(request, user)
+            request.session.pop('needs_admin_first_login_setup', None)
+            messages.success(request, 'Administrator account details were updated.')
+            return redirect('home')
+
+    return render(request, 'admin_first_login_setup.html', {
+        'full_name': full_name,
+        'username': username,
+        'errors': errors,
+    })
+@login_required
+def totp_setup_view(request):
+    totp, _ = UserTOTP.objects.get_or_create(
+        user=request.user,
+        defaults={"secret": generate_totp_secret()},
+    )
+    errors = []
+    if request.method == 'POST':
+        code = request.POST.get('totp_code', '').strip()
+        if totp.enabled:
+            return redirect('home')
+        if verify_totp(totp.secret, code):
+            totp.enabled = True
+            totp.save(update_fields=['enabled'])
+            messages.success(request, 'TOTP two-factor sign-in is enabled.')
+            return redirect('home')
         else:
-            error_message = 'Invalid username or password.'
-            return render(request, 'login.html', {'error_message': error_message})
-    else:
-        return render(request, 'login.html')
+            errors.append('The code did not match. Check that your phone date and time are set automatically, wait for a fresh six-digit code, and use the QR code or secret key currently shown here.')
+    provisioning_uri = ''
+    if not totp.enabled:
+        issuer = "Fee Management"
+        label = quote(issuer + ": " + request.user.username, safe="")
+        provisioning_uri = f"otpauth://totp/{label}?secret={totp.secret}&issuer={quote(issuer, safe='')}&algorithm=SHA1&digits=6&period=30"
+    return render(request, 'totp_setup.html', {
+        'totp_enabled': totp.enabled,
+        'totp_secret': totp.secret if not totp.enabled else '',
+        'provisioning_uri': provisioning_uri,
+        'errors': errors,
+    })
 @login_required
 def delete_account_view(request):
     if request.method == 'POST':
         user = request.user
+        if user.is_superuser:
+            messages.error(request, 'Administrator accounts cannot be deleted here.')
+            return redirect('home')
+        reason, valid = get_deletion_credentials(request)
+        if not valid:
+            return redirect('home')
+        with transaction.atomic():
+            audit_entries = [DeletionAudit(
+                actor=user,
+                actor_username=user.get_username(),
+                object_type="User account",
+                object_id=str(user.pk),
+                object_label=user.get_username(),
+                reason=reason,
+            )]
+            if UserTOTP.objects.filter(user=user).exists():
+                audit_entries.append(DeletionAudit(
+                    actor=user,
+                    actor_username=user.get_username(),
+                    object_type="Authenticator settings",
+                    object_id=str(user.pk),
+                    object_label=f"TOTP settings for {user.get_username()}",
+                    reason=reason,
+                ))
+            if AdminProfileSetup.objects.filter(user=user).exists():
+                audit_entries.append(DeletionAudit(
+                    actor=user,
+                    actor_username=user.get_username(),
+                    object_type="Administrator setup record",
+                    object_id=str(user.pk),
+                    object_label=f"Administrator setup for {user.get_username()}",
+                    reason=reason,
+                ))
+            DeletionAudit.objects.bulk_create(audit_entries)
+            user.delete()
         logout(request)
-        user.delete()
         messages.success(request, 'Your account has been deleted.')
         return redirect('login')
     return redirect('home')
+
+
+@login_required
+def delete_user_account(request, user_id):
+    if request.method != 'POST':
+        return redirect('user_list')
+    target = get_object_or_404(get_user_model(), pk=user_id)
+    if target.pk == request.user.pk or target.is_superuser or target.is_staff:
+        messages.error(request, 'This account cannot be deleted from the user list.')
+        return redirect('user_list')
+    password = request.POST.get('deletion_password', '')
+    if not password or not request.user.check_password(password):
+        messages.error(request, 'The password is incorrect. The user account was not deleted.')
+        return redirect('user_list')
+    with transaction.atomic():
+        audit_entries = [DeletionAudit(
+            actor=request.user,
+            actor_username=request.user.get_username(),
+            object_type='User account',
+            object_id=str(target.pk),
+            object_label=target.get_username(),
+            reason='',
+        )]
+        if UserTOTP.objects.filter(user=target).exists():
+            audit_entries.append(DeletionAudit(
+                actor=request.user,
+                actor_username=request.user.get_username(),
+                object_type='Authenticator settings',
+                object_id=str(target.pk),
+                object_label=f'TOTP settings for {target.get_username()}',
+                reason='',
+            ))
+        DeletionAudit.objects.bulk_create(audit_entries)
+        target.delete()
+    messages.success(request, f'User account “{target.get_username()}” was deleted.')
+    return redirect('user_list')
 
 @login_required
 def logout_view(request):
@@ -173,6 +415,18 @@ def logout_view(request):
         return redirect('home')
     logout(request)
     return redirect('login')  # Redirect to the login page after logout
+
+
+def get_deletion_credentials(request):
+    reason = request.POST.get('deletion_reason', '').strip()
+    password = request.POST.get('deletion_password', '')
+    if not reason:
+        messages.error(request, 'Enter a reason before deleting this record.')
+        return '', False
+    if not password or not request.user.check_password(password):
+        messages.error(request, 'The password is incorrect. Nothing was deleted.')
+        return '', False
+    return reason, True
 
 @login_required
 def home(request):
@@ -774,6 +1028,122 @@ def editcourse(request, course_id):
     return redirect("course_details")
 
 
+def delete_student(request, student_id):
+    if request.method != "POST":
+        return redirect("student_details")
+    student = get_object_or_404(Student_details, student_id=student_id)
+    reason, valid = get_deletion_credentials(request)
+    if not valid:
+        return redirect("student_details")
+    with transaction.atomic():
+        actor = request.user
+        actor_username = actor.get_username()
+        enrollments = list(Enrollment.objects.filter(student=student).select_related("course"))
+        fees = list(Fee.objects.filter(enrollment__student=student).select_related("enrollment", "enrollment__course"))
+        payments = list(Payment.objects.filter(enrollment__student=student).select_related("enrollment", "enrollment__course"))
+        audit_entries = [DeletionAudit(
+            actor=actor,
+            actor_username=actor_username,
+            object_type="Student",
+            object_id=str(student.student_id),
+            object_label=f"{student.name} ({student.student_reg or 'no registration'})",
+            reason=reason,
+        )]
+        audit_entries.extend(DeletionAudit(
+            actor=actor,
+            actor_username=actor_username,
+            object_type="Enrollment",
+            object_id=str(enrollment.pk),
+            object_label=f"{student.name} · {enrollment.course.course_name}",
+            reason=reason,
+        ) for enrollment in enrollments)
+        audit_entries.extend(DeletionAudit(
+            actor=actor,
+            actor_username=actor_username,
+            object_type="Fee schedule row",
+            object_id=str(fee.fee_id),
+            object_label=f"{student.name} · installment {fee.installment_number or 'n/a'} · ₹{fee.amount}",
+            reason=reason,
+        ) for fee in fees)
+        audit_entries.extend(DeletionAudit(
+            actor=actor,
+            actor_username=actor_username,
+            object_type="Payment transaction",
+            object_id=str(payment.pk),
+            object_label=f"{student.name} · ₹{payment.payment_amount} · {payment.payment_date}",
+            reason=reason,
+        ) for payment in payments)
+        DeletionAudit.objects.bulk_create(audit_entries)
+        student.delete()
+    messages.success(request, "Student and associated enrollment records were deleted.")
+    return redirect("student_details")
+
+
+def delete_course(request, course_id):
+    if request.method != "POST":
+        return redirect("course_details")
+    course = get_object_or_404(Course, course_id=course_id)
+    reason, valid = get_deletion_credentials(request)
+    if not valid:
+        return redirect("course_details")
+    if Student_details.objects.filter(course_id=course).exists() or Enrollment.objects.filter(course=course).exists():
+        messages.error(request, "This course has student or enrollment records. Move those records before deleting the course.")
+    else:
+        with transaction.atomic():
+            DeletionAudit.objects.create(
+                actor=request.user,
+                actor_username=request.user.get_username(),
+                object_type="Course",
+                object_id=str(course.course_id),
+                object_label=f"{course.c_reg or 'no code'} · {course.course_name}",
+                reason=reason,
+            )
+            course.delete()
+        messages.success(request, "Course deleted.")
+    return redirect("course_details")
+
+
+def delete_payment(request, payment_id):
+    if request.method != "POST":
+        return redirect("fee_details")
+    payment = get_object_or_404(Payment, pk=payment_id)
+    reason, valid = get_deletion_credentials(request)
+    if not valid:
+        return redirect("fee_details")
+    student_name = payment.enrollment.student.name if payment.enrollment else "Unlinked payment"
+    with transaction.atomic():
+        DeletionAudit.objects.create(
+            actor=request.user,
+            actor_username=request.user.get_username(),
+            object_type="Payment transaction",
+            object_id=str(payment.pk),
+            object_label=f"{student_name} · ₹{payment.payment_amount} · {payment.payment_date}",
+            reason=reason,
+        )
+        payment.delete()
+    messages.success(request, "Payment transaction deleted.")
+    return redirect("fee_details")
+
+
+class DeletionAuditListView(ListView):
+    model = DeletionAudit
+    template_name = "audit_log.html"
+    context_object_name = "audit_entries"
+    paginate_by = 25
+
+    def get_queryset(self):
+        return DeletionAudit.objects.select_related("actor").all()
+
+
+class UserListView(ListView):
+    template_name = 'user_list.html'
+    context_object_name = 'users'
+    paginate_by = 25
+
+    def get_queryset(self):
+        return get_user_model().objects.order_by('-is_superuser', '-is_staff', 'username')
+
+
 class StudentListView(ListView):
     model = Student_details
     template_name = "student_details.html"
@@ -948,7 +1318,7 @@ class StudentListView(ListView):
             "collection_rate": collection_rate,
             "displayed_start": page_obj.start_index() if page_obj and page_obj.object_list else 0,
             "displayed_end": page_obj.end_index() if page_obj and page_obj.object_list else 0,
-            "rows_per_page": self.request.GET.get("rows", str(self.paginate_by)),
+            "rows_per_page": self.request.GET.get("rows") if self.request.GET.get("rows") == "all" or self.request.GET.get("rows") in {"10", "25", "50", "100", "250"} else str(self.paginate_by),
         })
         if page_obj:
             query = self.request.GET.copy()
@@ -963,14 +1333,17 @@ class CourseListView(ListView):
     model = Course
     template_name = "course_details.html"
     context_object_name = "courses"
-    paginate_by = 5
+    paginate_by = 25
 
     def get_paginate_by(self, queryset):
+        requested_rows = self.request.GET.get("rows", str(self.paginate_by))
+        if requested_rows == "all":
+            return max(queryset.count(), 1)
         try:
-            rows = int(self.request.GET.get("rows", self.paginate_by))
+            rows = int(requested_rows)
         except (TypeError, ValueError):
             rows = self.paginate_by
-        return rows if rows in {5, 10, 20} else self.paginate_by
+        return rows if rows in {10, 25, 50, 100, 250} else self.paginate_by
 
     def get_queryset(self):
         query = self.request.GET.get("q", "").strip()
@@ -1020,7 +1393,7 @@ class CourseListView(ListView):
             "preview_course": page_courses[0] if page_courses else None,
             "displayed_start": page_obj.start_index() if page_obj and page_obj.object_list else 0,
             "displayed_end": page_obj.end_index() if page_obj and page_obj.object_list else 0,
-            "rows_per_page": page_obj.paginator.per_page if page_obj else self.paginate_by,
+            "rows_per_page": self.request.GET.get("rows") if self.request.GET.get("rows") == "all" or self.request.GET.get("rows") in {"10", "25", "50", "100", "250"} else str(self.paginate_by),
             "selected_division": self.request.GET.get("division", ""),
         })
         if page_obj:
@@ -1036,14 +1409,17 @@ class FeeListView(ListView):
     model = Payment
     template_name = "fee_details.html"
     context_object_name = "payments"
-    paginate_by = 12
+    paginate_by = 25
 
     def get_paginate_by(self, queryset):
+        requested_rows = self.request.GET.get("rows", str(self.paginate_by))
+        if requested_rows == "all":
+            return max(queryset.count(), 1)
         try:
-            rows = int(self.request.GET.get("rows", self.paginate_by))
+            rows = int(requested_rows)
         except (TypeError, ValueError):
             rows = self.paginate_by
-        return rows if rows in {12, 24, 48} else self.paginate_by
+        return rows if rows in {10, 25, 50, 100, 250} else self.paginate_by
 
     def get_queryset(self):
         query = self.request.GET.get("q", "").strip()
@@ -1088,7 +1464,7 @@ class FeeListView(ListView):
             },
             "displayed_start": page_obj.start_index() if page_obj and page_obj.object_list else 0,
             "displayed_end": page_obj.end_index() if page_obj and page_obj.object_list else 0,
-            "rows_per_page": page_obj.paginator.per_page if page_obj else self.paginate_by,
+            "rows_per_page": self.request.GET.get("rows") if self.request.GET.get("rows") == "all" or self.request.GET.get("rows") in {"10", "25", "50", "100", "250"} else str(self.paginate_by),
             "selected_period": self.request.GET.get("period", "all"),
             "selected_type": self.request.GET.get("type", "all"),
             "today": today,
@@ -1391,6 +1767,16 @@ def update_offer(request):
 
     return redirect("course_details")
     
+
+
+
+
+
+
+
+
+
+
 
 
 
