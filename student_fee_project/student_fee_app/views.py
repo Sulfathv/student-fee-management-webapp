@@ -1362,7 +1362,7 @@ class CourseListView(ListView):
             except ValueError:
                 pass
             courses = courses.filter(search_filter)
-        if division in {"A", "B", "C", "D"}:
+        if division:
             courses = courses.filter(division=division)
         return courses.order_by("course_id")
 
@@ -1383,11 +1383,13 @@ class CourseListView(ListView):
         total_enrollments = Enrollment.objects.count()
         context.update({
             "courses": page_courses,
-            "offer": offer_value,
+            "offer": offer_value if offer_value else "",
             "offer_active": offer_active,
             "offer_enabled": bool(current_offer and current_offer.is_active),
             "offer_start_date": current_offer.start_date if current_offer else None,
             "offer_end_date": current_offer.end_date if current_offer else None,
+            "offer_name": current_offer.offer_name if current_offer else "",
+            "divisions": Course.objects.exclude(division__isnull=True).exclude(division="").values_list("division", flat=True).distinct().order_by("division"),
             "course_count": Course.objects.count(),
             "total_enrollments": total_enrollments,
             "preview_course": page_courses[0] if page_courses else None,
@@ -1714,10 +1716,25 @@ def update_offer(request):
 
     if request.method == "POST":
 
-        offer_value = request.POST.get("offer_value", 0)
+        if request.POST.get("action") == "cancel":
+            offer = CourseOffer.objects.first()
+            if offer:
+                offer.is_active = False
+                offer.offer_name = ""
+                offer.offer_value = Decimal("0")
+                offer.start_date = None
+                offer.end_date = None
+                offer.save(update_fields=["is_active", "offer_name", "offer_value", "start_date", "end_date"])
+                messages.success(request, "Global offer cancelled and its settings cleared.")
+            else:
+                messages.info(request, "There is no global offer to cancel.")
+            return redirect("course_details")
 
-        # Checkbox checked ആണെങ്കിൽ "1", അല്ലെങ്കിൽ None
-        is_active = request.POST.get("is_active") == "1"
+        offer_value = request.POST.get("offer_value", 0)
+        offer_name = request.POST.get("offer_name", "").strip()
+
+        # Saving settings enables the offer; use Cancel offer to disable it.
+        is_active = True
         start_date_raw = request.POST.get("start_date", "").strip()
         end_date_raw = request.POST.get("end_date", "").strip()
 
@@ -1730,6 +1747,10 @@ def update_offer(request):
                 messages.error(request, "Offer end date must be on or after its start date.")
                 return redirect("course_details")
 
+            if not offer_name:
+                messages.error(request, "Please enter an offer name.")
+                return redirect("course_details")
+
             if offer_value < 0 or offer_value > 100:
                 messages.error(
                     request,
@@ -1740,6 +1761,7 @@ def update_offer(request):
             offer = CourseOffer.objects.first()
 
             if offer:
+                offer.offer_name = offer_name
                 offer.offer_value = offer_value
                 offer.is_active = is_active
                 offer.start_date = start_date
@@ -1748,6 +1770,7 @@ def update_offer(request):
 
             else:
                 CourseOffer.objects.create(
+                    offer_name=offer_name,
                     offer_value=offer_value,
                     is_active=is_active,
                     start_date=start_date,
@@ -1756,7 +1779,7 @@ def update_offer(request):
 
             messages.success(
                 request,
-                "Common offer updated successfully."
+                "Global offer settings saved successfully."
             )
 
         except ValueError:

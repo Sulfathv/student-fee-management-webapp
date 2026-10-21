@@ -99,8 +99,8 @@
     <section class="fee-tools" aria-label="Filter payment transactions">
         <form class="fee-filters" method="get" action="{% url 'fee_details' %}">
             <label class="visually-hidden" for="period">Date period</label><select name="period" id="period"><option value="all"{% if selected_period == "all" %} selected{% endif %}>All dates</option><option value="this_month"{% if selected_period == "this_month" %} selected{% endif %}>This month</option><option value="custom_date_range"{% if selected_period == "custom_date_range" %} selected{% endif %}>Custom range</option></select>
-            <label class="visually-hidden" for="start-date">From date</label><input type="date" id="start-date" name="start_date" value="{{ request.GET.start_date|default:'' }}">
-            <label class="visually-hidden" for="end-date">To date</label><input type="date" id="end-date" name="end_date" value="{{ request.GET.end_date|default:'' }}">
+            <div class="fee-date-field" id="custom-start-date"><label class="visually-hidden" for="start-date">From date</label><input type="date" id="start-date" name="start_date" value="{{ request.GET.start_date|default:'' }}"></div>
+            <div class="fee-date-field" id="custom-end-date"><label class="visually-hidden" for="end-date">To date</label><input type="date" id="end-date" name="end_date" value="{{ request.GET.end_date|default:'' }}"></div>
             <button class="fee-filter-button" type="submit">Apply filter</button><a class="fee-reset" href="{% url 'fee_details' %}">Reset</a>
             <label class="fee-filter-search"><span class="visually-hidden">Search student, registration, or course</span><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input type="search" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Search student or course…"></label>
             <input type="hidden" name="type" value="{{ selected_type }}">
@@ -256,6 +256,20 @@
 
 </div>
 <script>
+const periodFilter = document.getElementById("period");
+const startDateField = document.getElementById("start-date");
+const endDateField = document.getElementById("end-date");
+const customDateFields = [document.getElementById("custom-start-date"), document.getElementById("custom-end-date")];
+function updateCustomDateFields() {
+    const isCustomRange = periodFilter && periodFilter.value === "custom_date_range";
+    customDateFields.forEach(field => { if (field) field.hidden = !isCustomRange; });
+    if (startDateField) startDateField.required = isCustomRange;
+    if (endDateField) endDateField.required = isCustomRange;
+}
+if (periodFilter) {
+    periodFilter.addEventListener("change", updateCustomDateFields);
+    updateCustomDateFields();
+}
 const studentInput = document.getElementById("student_name");
 const suggestions = document.getElementById("studentSuggestions");
 const courseDropdown = document.getElementById("course_id");
