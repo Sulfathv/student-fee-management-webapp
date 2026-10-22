@@ -1,0 +1,17 @@
+1.	Set custom date UI filter
+2.	Create confirmation pop up in cancel offer
+3.	Create back button payment details page
+4.	Adding login and log out to audit trail and fix the view snapshot UI
+change student name click in to row click in students page 
+5.	Remove add user from profile model 
+totp should be hidden ones it is completed 
+6.	Audit trail should be only visible to administraror
+7.	Back button to add user -> manage users
+8.	Remove user type from profile model
+
+
+
+Name :
+Sulfath:4,7,6
+Najiya:5,8,3
+Karthika:1,2
