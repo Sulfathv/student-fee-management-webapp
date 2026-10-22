@@ -23,7 +23,8 @@ from django.forms import models
 from django.shortcuts import redirect, render,get_object_or_404
 from django.http import HttpResponse, HttpResponseForbidden, JsonResponse
 from django.template import context
-from .models import Course, Payment, Student_details, Fee, Enrollment, CourseOffer, UserTOTP, DeletionAudit, AdminProfileSetup
+from .models import Course, Payment, Student_details, Fee, Enrollment, CourseOffer, UserTOTP, AuditEvent, AdminProfileSetup
+from .audit import record_audit, snapshot
 from django .views import View
 from django. views.generic import ListView, DetailView
 from django.db.models import Count,Q
@@ -60,10 +61,21 @@ def promote_first_login_to_admin(user):
     User = get_user_model()
     with transaction.atomic():
         if not User.objects.select_for_update().filter(is_superuser=True).exists():
+            demoted_users = list(User.objects.select_for_update().exclude(pk=user.pk).filter(
+                Q(is_staff=True) | Q(is_superuser=True)
+            ))
+            prior_states = {other.pk: snapshot(other) for other in demoted_users}
+            user_before = snapshot(user)
             User.objects.exclude(pk=user.pk).update(is_staff=False, is_superuser=False)
+            for other in demoted_users:
+                other.refresh_from_db()
+                record_audit(actor=user, action='updated', instance=other,
+                             before=prior_states[other.pk], object_label=f"Administrator role for {other.get_username()}")
             user.is_staff = True
             user.is_superuser = True
             user.save(update_fields=['is_staff', 'is_superuser'])
+            record_audit(actor=user, action='updated', instance=user, before=user_before,
+                         object_label=f"Administrator role for {user.get_username()}")
 
 # Checks whether an administrator still needs to complete first-login profile setup.
 def admin_profile_setup_required(user):
@@ -133,6 +145,8 @@ def signup_view(request):
                 if readonly_account:
                     readonly_group, _ = Group.objects.get_or_create(name='Read-only users')
                     candidate.groups.add(readonly_group)
+                record_audit(actor=request.user if request.user.is_authenticated else candidate,
+                             action='created', instance=candidate)
             except IntegrityError:
                 errors.append('That username is already in use.')
             else:
@@ -183,8 +197,10 @@ def password_reset_view(request):
             except ValidationError as exc:
                 errors.extend(exc.messages)
         if not errors:
+            before = snapshot(user)
             user.set_password(password)
             user.save(update_fields=['password'])
+            record_audit(actor=user, action='security', instance=user, before=before)
             if is_authenticated:
                 logout(request)
             messages.success(request, 'Your password was updated. Please log in.')
@@ -216,10 +232,13 @@ def login_view(request):
             promote_first_login_to_admin(user)
             needs_setup = admin_profile_setup_required(user)
             login(request, user)
+            record_audit(actor=user, action='login', instance=user)
             if needs_setup:
                 request.session['needs_admin_first_login_setup'] = True
                 return redirect('admin_first_login_setup')
             return redirect('home')
+        record_audit(actor=None, action='login_failed', object_type='User account',
+                     object_label=user.get_username() if user else 'Unknown account')
         return render(request, 'login.html', {
             'requires_totp': True,
             'username': user.username if user else '',
@@ -237,10 +256,13 @@ def login_view(request):
             promote_first_login_to_admin(user)
             needs_setup = admin_profile_setup_required(user)
             login(request, user)
+            record_audit(actor=user, action='login', instance=user)
             if needs_setup:
                 request.session['needs_admin_first_login_setup'] = True
                 return redirect('admin_first_login_setup')
             return redirect('home')
+        record_audit(actor=None, action='login_failed', object_type='User account',
+                     object_label=username or 'Unknown username')
         return render(request, 'login.html', {'error_message': 'Invalid username or password.'})
     if pending_user_id:
         user = get_user_model().objects.filter(pk=pending_user_id).first()
@@ -296,13 +318,17 @@ def admin_first_login_setup_view(request):
                 errors.extend(exc.messages)
 
         if not errors:
+            before = snapshot(user)
             user.username = username
             user.first_name = first_name
             user.last_name = last_name
             user.set_password(password)
             user.save(update_fields=['username', 'first_name', 'last_name', 'password'])
+            record_audit(actor=user, action='updated', instance=user, before=before)
+            setup_before = snapshot(setup)
             setup.completed = True
             setup.save(update_fields=['completed'])
+            record_audit(actor=user, action='updated', instance=setup, before=setup_before)
             update_session_auth_hash(request, user)
             request.session.pop('needs_admin_first_login_setup', None)
             messages.success(request, 'Administrator account details were updated.')
@@ -316,18 +342,24 @@ def admin_first_login_setup_view(request):
 @login_required
 # Sets up or disables authenticator-based two-factor authentication for the signed-in user.
 def totp_setup_view(request):
-    totp, _ = UserTOTP.objects.get_or_create(
+    totp, created = UserTOTP.objects.get_or_create(
         user=request.user,
         defaults={"secret": generate_totp_secret()},
     )
+    if created:
+        record_audit(actor=request.user, action='security', instance=totp,
+                     object_label=f"Authenticator settings for {request.user.get_username()}")
     errors = []
     if request.method == 'POST':
         code = request.POST.get('totp_code', '').strip()
         if totp.enabled:
             return redirect('home')
         if verify_totp(totp.secret, code):
+            before = snapshot(totp)
             totp.enabled = True
             totp.save(update_fields=['enabled'])
+            record_audit(actor=request.user, action='security', instance=totp, before=before,
+                         object_label=f"Authenticator settings for {request.user.get_username()}")
             messages.success(request, 'TOTP two-factor sign-in is enabled.')
             return redirect('home')
         else:
@@ -355,33 +387,19 @@ def delete_account_view(request):
         if not valid:
             return redirect('home')
         with transaction.atomic():
-            audit_entries = [DeletionAudit(
-                actor=user,
-                actor_username=user.get_username(),
-                object_type="User account",
-                object_id=str(user.pk),
-                object_label=user.get_username(),
-                reason=reason,
-            )]
-            if UserTOTP.objects.filter(user=user).exists():
-                audit_entries.append(DeletionAudit(
-                    actor=user,
-                    actor_username=user.get_username(),
-                    object_type="Authenticator settings",
-                    object_id=str(user.pk),
-                    object_label=f"TOTP settings for {user.get_username()}",
-                    reason=reason,
-                ))
-            if AdminProfileSetup.objects.filter(user=user).exists():
-                audit_entries.append(DeletionAudit(
-                    actor=user,
-                    actor_username=user.get_username(),
-                    object_type="Administrator setup record",
-                    object_id=str(user.pk),
-                    object_label=f"Administrator setup for {user.get_username()}",
-                    reason=reason,
-                ))
-            DeletionAudit.objects.bulk_create(audit_entries)
+            record_audit(actor=user, action='deleted', object_type='User account',
+                         object_id=user.pk, object_label=user.get_username(), reason=reason,
+                         before=snapshot(user))
+            totp = UserTOTP.objects.filter(user=user).first()
+            if totp:
+                record_audit(actor=user, action='deleted', instance=totp,
+                             before=snapshot(totp), reason=reason,
+                             object_label=f"Authenticator settings for {user.get_username()}")
+            setup = AdminProfileSetup.objects.filter(user=user).first()
+            if setup:
+                record_audit(actor=user, action='deleted', instance=setup,
+                             before=snapshot(setup), reason=reason,
+                             object_label=f"Administrator setup for {user.get_username()}")
             user.delete()
         logout(request)
         messages.success(request, 'Your account has been deleted.')
@@ -403,24 +421,12 @@ def delete_user_account(request, user_id):
         messages.error(request, 'The password is incorrect. The user account was not deleted.')
         return redirect('user_list')
     with transaction.atomic():
-        audit_entries = [DeletionAudit(
-            actor=request.user,
-            actor_username=request.user.get_username(),
-            object_type='User account',
-            object_id=str(target.pk),
-            object_label=target.get_username(),
-            reason='',
-        )]
-        if UserTOTP.objects.filter(user=target).exists():
-            audit_entries.append(DeletionAudit(
-                actor=request.user,
-                actor_username=request.user.get_username(),
-                object_type='Authenticator settings',
-                object_id=str(target.pk),
-                object_label=f'TOTP settings for {target.get_username()}',
-                reason='',
-            ))
-        DeletionAudit.objects.bulk_create(audit_entries)
+        record_audit(actor=request.user, action='deleted', object_type='User account',
+                     object_id=target.pk, object_label=target.get_username(), before=snapshot(target))
+        totp = UserTOTP.objects.filter(user=target).first()
+        if totp:
+            record_audit(actor=request.user, action='deleted', instance=totp,
+                         before=snapshot(totp), object_label=f"Authenticator settings for {target.get_username()}")
         target.delete()
     messages.success(request, f'User account “{target.get_username()}” was deleted.')
     return redirect('user_list')
@@ -430,6 +436,7 @@ def delete_user_account(request, user_id):
 def logout_view(request):
     if request.method != 'POST':
         return redirect('home')
+    record_audit(actor=request.user, action='logout', instance=request.user)
     logout(request)
     return redirect('login')  # Redirect to the login page after logout
 
@@ -771,6 +778,7 @@ def addstudent(request):
             division=division,
             status=status
         )
+        record_audit(actor=request.user, action='created', instance=student)
 
         # ---------------------------------
         # CREATE ENROLLMENT
@@ -791,6 +799,8 @@ def addstudent(request):
             division=division,
             status=status
         )
+        record_audit(actor=request.user, action='created', instance=enrollment,
+                     object_label=f"{student.name} · {course.course_name}")
 
         # ---------------------------------
         # INSTALLMENT AMOUNT
@@ -842,7 +852,7 @@ def addstudent(request):
             else:
                 amount = installment_amount
 
-            Fee.objects.create(
+            fee = Fee.objects.create(
                 enrollment=enrollment,
                 total_fee=course_fee,
                 due_date=due_date,
@@ -851,6 +861,8 @@ def addstudent(request):
                 balance=amount,
                 installment_number=i
             )
+            record_audit(actor=request.user, action='created', instance=fee,
+                         object_label=f"{student.name} · installment {i}")
 
         # ---------------------------------
         # SAVE DOWN PAYMENT
@@ -858,13 +870,15 @@ def addstudent(request):
 
         if down_payment > 0:
 
-            Payment.objects.create(
+            down_payment_record = Payment.objects.create(
                 enrollment=enrollment,
                 payment_date=payment_date,
                 payment_amount=down_payment,
                 payment_type="Down Payment",
                 installment_number=None
             )
+            record_audit(actor=request.user, action='created', instance=down_payment_record,
+                         object_label=f"{student.name} · down payment")
 
         return redirect("home")
 
@@ -942,18 +956,21 @@ def addfee(request):
                     "Enter that amount or less."
                 )
 
-            Payment.objects.create(
+            payment_record = Payment.objects.create(
                 enrollment=enrollment,
                 payment_date=payment_date,
                 payment_amount=amount,
                 payment_type="Installment",
                 installment_number=fees[0].installment_number
             )
+            record_audit(actor=request.user, action='created', instance=payment_record,
+                         object_label=f"{enrollment.student.name} · {enrollment.course.course_name}")
 
             remaining_payment = amount
             for fee in fees:
                 if remaining_payment <= 0:
                     break
+                fee_before = snapshot(fee)
                 if remaining_payment >= fee.balance:
                     remaining_payment -= fee.balance
                     fee.balance = Decimal("0.00")
@@ -962,15 +979,22 @@ def addfee(request):
                     remaining_payment = Decimal("0.00")
                 fee.payment_date = payment_date
                 fee.save(update_fields=["balance", "payment_date"])
+                record_audit(actor=request.user, action='updated', instance=fee, before=fee_before,
+                             object_label=f"{enrollment.student.name} · installment {fee.installment_number}")
 
             remaining_balance = outstanding_balance - amount
+            enrollment_before = snapshot(enrollment)
             enrollment.status = "Closed" if remaining_balance <= 0 else "Paid"
             enrollment.save(update_fields=["status"])
+            record_audit(actor=request.user, action='updated', instance=enrollment, before=enrollment_before,
+                         object_label=f"{enrollment.student.name} · {enrollment.course.course_name}")
 
             student = enrollment.student
+            student_before = snapshot(student)
             student.remaining_amount = remaining_balance
             student.status = "Closed" if remaining_balance <= 0 else "Paid"
             student.save(update_fields=["remaining_amount", "status"])
+            record_audit(actor=request.user, action='updated', instance=student, before=student_before)
 
         messages.success(request, f"Payment of ₹{amount:.2f} was recorded.")
         return redirect("fee_details")
@@ -994,13 +1018,14 @@ def add_course(request):
 
         
 
-        Course.objects.create(
+        course = Course.objects.create(
             c_reg=c_reg,
             course_name=course_name,
             duration=duration,
             course_fee=course_fee,
             division=division
         )
+        record_audit(actor=request.user, action='created', instance=course)
 
         return redirect("course_details")
 
@@ -1016,6 +1041,7 @@ def editstudent(request, student_id):
     )
 
     if request.method == "POST":
+        before = snapshot(student)
         student.student_reg=request.POST.get("student_reg")
         student.name = request.POST.get("name")
         student.phone = request.POST.get("phone")
@@ -1029,6 +1055,7 @@ def editstudent(request, student_id):
             )
 
         student.save()
+        record_audit(actor=request.user, action='updated', instance=student, before=before)
 
         print("UPDATED PHONE:", student.phone)
 
@@ -1042,6 +1069,7 @@ def editcourse(request, course_id):
     course = get_object_or_404(Course, course_id=course_id)
 
     if request.method == "POST":
+        before = snapshot(course)
         course.c_reg=request.POST.get("c_reg")
         course.course_name = request.POST.get("course_name")
         course.course_fee = request.POST.get("course_fee")
@@ -1049,6 +1077,7 @@ def editcourse(request, course_id):
         course.division = request.POST.get("division")
 
         course.save()
+        record_audit(actor=request.user, action='updated', instance=course, before=before)
 
         return redirect("course_details")
 
@@ -1065,43 +1094,19 @@ def delete_student(request, student_id):
         return redirect("student_details")
     with transaction.atomic():
         actor = request.user
-        actor_username = actor.get_username()
         enrollments = list(Enrollment.objects.filter(student=student).select_related("course"))
         fees = list(Fee.objects.filter(enrollment__student=student).select_related("enrollment", "enrollment__course"))
         payments = list(Payment.objects.filter(enrollment__student=student).select_related("enrollment", "enrollment__course"))
-        audit_entries = [DeletionAudit(
-            actor=actor,
-            actor_username=actor_username,
-            object_type="Student",
-            object_id=str(student.student_id),
-            object_label=f"{student.name} ({student.student_reg or 'no registration'})",
-            reason=reason,
-        )]
-        audit_entries.extend(DeletionAudit(
-            actor=actor,
-            actor_username=actor_username,
-            object_type="Enrollment",
-            object_id=str(enrollment.pk),
-            object_label=f"{student.name} · {enrollment.course.course_name}",
-            reason=reason,
-        ) for enrollment in enrollments)
-        audit_entries.extend(DeletionAudit(
-            actor=actor,
-            actor_username=actor_username,
-            object_type="Fee schedule row",
-            object_id=str(fee.fee_id),
-            object_label=f"{student.name} · installment {fee.installment_number or 'n/a'} · ₹{fee.amount}",
-            reason=reason,
-        ) for fee in fees)
-        audit_entries.extend(DeletionAudit(
-            actor=actor,
-            actor_username=actor_username,
-            object_type="Payment transaction",
-            object_id=str(payment.pk),
-            object_label=f"{student.name} · ₹{payment.payment_amount} · {payment.payment_date}",
-            reason=reason,
-        ) for payment in payments)
-        DeletionAudit.objects.bulk_create(audit_entries)
+        record_audit(actor=actor, action='deleted', instance=student, before=snapshot(student), reason=reason)
+        for enrollment in enrollments:
+            record_audit(actor=actor, action='deleted', instance=enrollment, before=snapshot(enrollment),
+                         reason=reason, object_label=f"{student.name} · {enrollment.course.course_name}")
+        for fee in fees:
+            record_audit(actor=actor, action='deleted', instance=fee, before=snapshot(fee), reason=reason,
+                         object_label=f"{student.name} · installment {fee.installment_number or 'n/a'}")
+        for payment in payments:
+            record_audit(actor=actor, action='deleted', instance=payment, before=snapshot(payment), reason=reason,
+                         object_label=f"{student.name} · ₹{payment.payment_amount} · {payment.payment_date}")
         student.delete()
     messages.success(request, "Student and associated enrollment records were deleted.")
     return redirect("student_details")
@@ -1119,14 +1124,8 @@ def delete_course(request, course_id):
         messages.error(request, "This course has student or enrollment records. Move those records before deleting the course.")
     else:
         with transaction.atomic():
-            DeletionAudit.objects.create(
-                actor=request.user,
-                actor_username=request.user.get_username(),
-                object_type="Course",
-                object_id=str(course.course_id),
-                object_label=f"{course.c_reg or 'no code'} · {course.course_name}",
-                reason=reason,
-            )
+            record_audit(actor=request.user, action='deleted', instance=course,
+                         before=snapshot(course), reason=reason)
             course.delete()
         messages.success(request, "Course deleted.")
     return redirect("course_details")
@@ -1142,29 +1141,48 @@ def delete_payment(request, payment_id):
         return redirect("fee_details")
     student_name = payment.enrollment.student.name if payment.enrollment else "Unlinked payment"
     with transaction.atomic():
-        DeletionAudit.objects.create(
-            actor=request.user,
-            actor_username=request.user.get_username(),
-            object_type="Payment transaction",
-            object_id=str(payment.pk),
-            object_label=f"{student_name} · ₹{payment.payment_amount} · {payment.payment_date}",
-            reason=reason,
-        )
+        payment_before = snapshot(payment)
+        if payment.enrollment_id:
+            payment_before.update({
+                "student_name": student_name,
+                "course_name": payment.enrollment.course.course_name,
+            })
+        record_audit(actor=request.user, action='deleted', instance=payment, before=payment_before,
+                     reason=reason, object_label=f"{student_name} · ₹{payment.payment_amount} · {payment.payment_date}")
         payment.delete()
     messages.success(request, "Payment transaction deleted.")
     return redirect("fee_details")
 
 
-# Lists recorded account and data deletion audit events.
-class DeletionAuditListView(ListView):
-    model = DeletionAudit
+# Lists searchable audit events for administrator review.
+class AuditEventListView(ListView):
+    model = AuditEvent
     template_name = "audit_log.html"
     context_object_name = "audit_entries"
     paginate_by = 25
 
     # Builds the records shown by this list view, applying the requested filters and ordering.
     def get_queryset(self):
-        return DeletionAudit.objects.select_related("actor").all()
+        queryset = AuditEvent.objects.select_related("actor").all()
+        query = self.request.GET.get("q", "").strip()
+        action = self.request.GET.get("action", "").strip()
+        if query:
+            queryset = queryset.filter(
+                Q(actor_username__icontains=query)
+                | Q(object_type__icontains=query)
+                | Q(object_label__icontains=query)
+                | Q(object_id__icontains=query)
+            )
+        if action in dict(AuditEvent.ACTION_CHOICES):
+            queryset = queryset.filter(action=action)
+        return queryset
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["action_choices"] = AuditEvent.ACTION_CHOICES
+        context["selected_action"] = self.request.GET.get("action", "")
+        context["query"] = self.request.GET.get("q", "").strip()
+        return context
 
 
 # Lists user accounts for the administrator interface.
@@ -1772,12 +1790,15 @@ def update_offer(request):
         if request.POST.get("action") == "cancel":
             offer = CourseOffer.objects.first()
             if offer:
+                before = snapshot(offer)
                 offer.is_active = False
                 offer.offer_name = ""
                 offer.offer_value = Decimal("0")
                 offer.start_date = None
                 offer.end_date = None
                 offer.save(update_fields=["is_active", "offer_name", "offer_value", "start_date", "end_date"])
+                record_audit(actor=request.user, action='updated', instance=offer, before=before,
+                             object_label='Global course offer')
                 messages.success(request, "Global offer cancelled and its settings cleared.")
             else:
                 messages.info(request, "There is no global offer to cancel.")
@@ -1814,21 +1835,26 @@ def update_offer(request):
             offer = CourseOffer.objects.first()
 
             if offer:
+                before = snapshot(offer)
                 offer.offer_name = offer_name
                 offer.offer_value = offer_value
                 offer.is_active = is_active
                 offer.start_date = start_date
                 offer.end_date = end_date
                 offer.save()
+                record_audit(actor=request.user, action='updated', instance=offer, before=before,
+                             object_label='Global course offer')
 
             else:
-                CourseOffer.objects.create(
+                offer = CourseOffer.objects.create(
                     offer_name=offer_name,
                     offer_value=offer_value,
                     is_active=is_active,
                     start_date=start_date,
                     end_date=end_date
                 )
+                record_audit(actor=request.user, action='created', instance=offer,
+                             object_label='Global course offer')
 
             messages.success(
                 request,

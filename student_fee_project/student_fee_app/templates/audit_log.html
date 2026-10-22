@@ -1,20 +1,43 @@
 {% extends "webapp.html" %}
 {% block content %}
+<style>
+    .audit-snapshot { min-width: 190px; max-width: 340px; }
+    .audit-snapshot summary { color: #047857; font-weight: 600; cursor: pointer; }
+    .audit-snapshot-body { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+    .audit-snapshot-state { min-width: 0; padding: 10px; border: 1px solid #e2e8f0; border-radius: 8px; background: #f8fafc; }
+    .audit-snapshot-state h2 { margin: 0 0 8px; font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #475569; }
+    .audit-snapshot-state dl { display: grid; grid-template-columns: minmax(65px, auto) minmax(0, 1fr); gap: 4px 8px; margin: 0; font-size: .78rem; }
+    .audit-snapshot-state dt { color: #64748b; font-weight: 600; }
+    .audit-snapshot-state dd { margin: 0; overflow-wrap: anywhere; }
+    @media (max-width: 767px) { .audit-snapshot-body { grid-template-columns: 1fr; } }
+</style>
 <main class="container py-4" id="main-content">
     <header class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
-        <div><p class="text-success fw-semibold mb-1">Administration</p><h1 class="h2 mb-1">Deletion audit log</h1><p class="text-secondary mb-0">A record of deleted accounts, students, courses, and payment transactions.</p></div>
+        <div><p class="text-success fw-semibold mb-1">Administration</p><h1 class="h2 mb-1">Audit trail</h1><p class="text-secondary mb-0">A chronological record of account, student, course, fee, payment, and security activity.</p></div>
         <a class="btn btn-outline-success" href="{% url 'home' %}">Back to dashboard</a>
     </header>
+    <form method="get" class="row g-2 mb-3" role="search">
+        <div class="col-md-6"><label class="visually-hidden" for="audit-query">Search audit trail</label><input class="form-control" id="audit-query" name="q" value="{{ query }}" placeholder="Search actor, record, or ID"></div>
+        <div class="col-md-4"><label class="visually-hidden" for="audit-action">Filter by action</label><select class="form-select" id="audit-action" name="action"><option value="">All activity</option>{% for value,label in action_choices %}<option value="{{ value }}" {% if selected_action == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+        <div class="col-md-2 d-grid"><button class="btn btn-success" type="submit">Filter</button></div>
+    </form>
     <div class="table-responsive border rounded-3 bg-white">
         <table class="table table-hover align-middle mb-0">
-            <thead class="table-light"><tr><th scope="col">Deleted</th><th scope="col">Record</th><th scope="col">Performed by</th><th scope="col">Reason</th></tr></thead>
+            <thead class="table-light"><tr><th scope="col">When</th><th scope="col">Action</th><th scope="col">Record</th><th scope="col">Performed by</th><th scope="col">Change details</th><th scope="col">Reason</th></tr></thead>
             <tbody>
                 {% for entry in audit_entries %}
-                <tr><td class="text-nowrap">{{ entry.deleted_at|date:"d M Y, H:i" }}</td><td><strong>{{ entry.object_type }}</strong><span class="d-block text-secondary small">{{ entry.object_label }} · ID {{ entry.object_id }}</span></td><td>{{ entry.actor_username }}</td><td>{{ entry.reason|default:"—" }}</td></tr>
-                {% empty %}<tr><td colspan="4" class="text-center text-secondary py-5">No deletions have been recorded.</td></tr>{% endfor %}
+                <tr>
+                    <td class="text-nowrap">{{ entry.occurred_at|date:"d M Y, H:i:s" }}</td>
+                    <td><span class="badge text-bg-secondary">{{ entry.get_action_display }}</span></td>
+                    <td><strong>{{ entry.object_type }}</strong><span class="d-block text-secondary small">{{ entry.object_label }}{% if entry.object_id %} · ID {{ entry.object_id }}{% endif %}</span></td>
+                    <td>{{ entry.actor_username }}</td>
+                    <td>{% if entry.changes.before or entry.changes.after %}<details class="audit-snapshot"><summary>View snapshot</summary><div class="audit-snapshot-body">{% if entry.changes.before %}<section class="audit-snapshot-state" aria-label="Before snapshot"><h2>Before</h2><dl>{% for key,value in entry.changes.before.items %}<dt>{{ key }}</dt><dd>{{ value|default:"—" }}</dd>{% endfor %}</dl></section>{% endif %}{% if entry.changes.after %}<section class="audit-snapshot-state" aria-label="After snapshot"><h2>After</h2><dl>{% for key,value in entry.changes.after.items %}<dt>{{ key }}</dt><dd>{{ value|default:"—" }}</dd>{% endfor %}</dl></section>{% endif %}</div></details>{% elif entry.action == 'login' or entry.action == 'logout' %}<span class="text-secondary small">{{ entry.get_action_display }} · {{ entry.actor_username }}</span>{% elif entry.action == 'login_failed' %}<span class="text-secondary small">Failed sign-in attempt recorded</span>{% else %}<span class="text-secondary">—</span>{% endif %}</td>
+                    <td>{{ entry.reason|default:"—" }}</td>
+                </tr>
+                {% empty %}<tr><td colspan="6" class="text-center text-secondary py-5">No audit events match this filter.</td></tr>{% endfor %}
             </tbody>
         </table>
     </div>
-    {% if is_paginated %}<nav class="d-flex justify-content-between align-items-center mt-3" aria-label="Audit log pages"><span class="text-secondary small">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span><div class="btn-group">{% if page_obj.has_previous %}<a class="btn btn-outline-secondary btn-sm" href="?page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}{% if page_obj.has_next %}<a class="btn btn-outline-secondary btn-sm" href="?page={{ page_obj.next_page_number }}">Next</a>{% endif %}</div></nav>{% endif %}
+    {% if is_paginated %}<nav class="d-flex justify-content-between align-items-center mt-3" aria-label="Audit log pages"><span class="text-secondary small">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span><div class="btn-group">{% if page_obj.has_previous %}<a class="btn btn-outline-secondary btn-sm" href="?q={{ query|urlencode }}&amp;action={{ selected_action|urlencode }}&amp;page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}{% if page_obj.has_next %}<a class="btn btn-outline-secondary btn-sm" href="?q={{ query|urlencode }}&amp;action={{ selected_action|urlencode }}&amp;page={{ page_obj.next_page_number }}">Next</a>{% endif %}</div></nav>{% endif %}
 </main>
 {% endblock %}
