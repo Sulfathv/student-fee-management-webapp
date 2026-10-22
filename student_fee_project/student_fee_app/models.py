@@ -195,6 +195,7 @@ class DeletionAudit(models.Model):
 
 class AuditEvent(models.Model):
     """Immutable record of a user action and the affected object's state."""
+    id = models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")
     ACTION_CHOICES = [
         ("created", "Created"),
         ("updated", "Updated"),

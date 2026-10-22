@@ -984,7 +984,7 @@ def addfee(request):
 
             remaining_balance = outstanding_balance - amount
             enrollment_before = snapshot(enrollment)
-            enrollment.status = "Closed" if remaining_balance <= 0 else "Paid"
+            enrollment.status = "Paid" if remaining_balance <= 0 else "Pending"
             enrollment.save(update_fields=["status"])
             record_audit(actor=request.user, action='updated', instance=enrollment, before=enrollment_before,
                          object_label=f"{enrollment.student.name} · {enrollment.course.course_name}")
@@ -992,7 +992,7 @@ def addfee(request):
             student = enrollment.student
             student_before = snapshot(student)
             student.remaining_amount = remaining_balance
-            student.status = "Closed" if remaining_balance <= 0 else "Paid"
+            student.status = "Paid" if remaining_balance <= 0 else "Pending"
             student.save(update_fields=["remaining_amount", "status"])
             record_audit(actor=request.user, action='updated', instance=student, before=student_before)
 
@@ -1135,12 +1135,16 @@ def delete_course(request, course_id):
 def delete_payment(request, payment_id):
     if request.method != "POST":
         return redirect("fee_details")
-    payment = get_object_or_404(Payment, pk=payment_id)
     reason, valid = get_deletion_credentials(request)
     if not valid:
         return redirect("fee_details")
-    student_name = payment.enrollment.student.name if payment.enrollment else "Unlinked payment"
     with transaction.atomic():
+        payment = get_object_or_404(
+            Payment.objects.select_for_update().select_related("enrollment__student", "enrollment__course"),
+            pk=payment_id,
+        )
+        enrollment = payment.enrollment
+        student_name = enrollment.student.name if enrollment else "Unlinked payment"
         payment_before = snapshot(payment)
         if payment.enrollment_id:
             payment_before.update({
@@ -1150,6 +1154,90 @@ def delete_payment(request, payment_id):
         record_audit(actor=request.user, action='deleted', instance=payment, before=payment_before,
                      reason=reason, object_label=f"{student_name} · ₹{payment.payment_amount} · {payment.payment_date}")
         payment.delete()
+
+        if enrollment:
+            fees = list(
+                Fee.objects.select_for_update().filter(
+                    enrollment=enrollment,
+                    installment_number__isnull=False,
+                ).order_by("installment_number")
+            )
+            remaining_down_payment = Payment.objects.filter(
+                enrollment=enrollment,
+                payment_type__iexact="Down Payment",
+            ).aggregate(total=Sum("payment_amount"))["total"] or Decimal("0.00")
+            enrollment_before = snapshot(enrollment)
+            enrollment.down_payment = remaining_down_payment
+
+            student = enrollment.student
+            student_before = snapshot(student)
+            student.down_payment = remaining_down_payment
+
+            total_fee = (
+                fees[0].total_fee if fees else
+                Fee.objects.filter(enrollment=enrollment).aggregate(total=Max("total_fee"))["total"]
+            ) or enrollment.course.course_fee
+            scheduled_balance = max(total_fee - remaining_down_payment, Decimal("0.00"))
+            if fees:
+                fee_snapshots = {fee.pk: snapshot(fee) for fee in fees}
+                installment_amount = (
+                    scheduled_balance / len(fees)
+                ).quantize(Decimal("0.01"))
+                for index, fee in enumerate(fees, start=1):
+                    fee.amount = (
+                        scheduled_balance - installment_amount * (len(fees) - 1)
+                        if index == len(fees) else installment_amount
+                    )
+                    fee.total_fee = total_fee
+                    fee.balance = fee.amount
+                    fee.payment_date = None
+
+                installment_payments = Payment.objects.filter(
+                    enrollment=enrollment,
+                    payment_type__iexact="Installment",
+                ).order_by("payment_date", "id")
+                for installment_payment in installment_payments:
+                    payment_balance = installment_payment.payment_amount
+                    for fee in fees:
+                        if payment_balance <= 0:
+                            break
+                        applied = min(payment_balance, fee.balance)
+                        if applied <= 0:
+                            continue
+                        fee.balance -= applied
+                        fee.payment_date = installment_payment.payment_date
+                        payment_balance -= applied
+                for fee in fees:
+                    fee.save(update_fields=["amount", "total_fee", "balance", "payment_date"])
+                    record_audit(
+                        actor=request.user,
+                        action="updated",
+                        instance=fee,
+                        before=fee_snapshots[fee.pk],
+                        object_label=f"{student.name} · installment {fee.installment_number}",
+                    )
+                remaining_balance = sum((fee.balance for fee in fees), Decimal("0.00"))
+            else:
+                installment_paid = Payment.objects.filter(
+                    enrollment=enrollment,
+                    payment_type__iexact="Installment",
+                ).aggregate(total=Sum("payment_amount"))["total"] or Decimal("0.00")
+                remaining_balance = max(scheduled_balance - installment_paid, Decimal("0.00"))
+
+            status = "Paid" if remaining_balance <= 0 else "Pending"
+            enrollment.status = status
+            enrollment.save(update_fields=["down_payment", "status"])
+            record_audit(
+                actor=request.user,
+                action="updated",
+                instance=enrollment,
+                before=enrollment_before,
+                object_label=f"{student.name} · {enrollment.course.course_name}",
+            )
+            student.remaining_amount = remaining_balance
+            student.status = status
+            student.save(update_fields=["down_payment", "remaining_amount", "status"])
+            record_audit(actor=request.user, action="updated", instance=student, before=student_before)
     messages.success(request, "Payment transaction deleted.")
     return redirect("fee_details")
 

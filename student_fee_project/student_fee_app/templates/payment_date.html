@@ -35,6 +35,7 @@
     .payment-table td:first-child { color:#34483d; font-weight:700; }
     .payment-amount { color:#176348 !important; font-weight:750; font-variant-numeric:tabular-nums; white-space:nowrap; }
     .payment-closed { display:inline-flex; padding:4px 9px; border:1px solid #b8e5d0; border-radius:999px; background:#e9f8ef; color:#176348; font-size:.74rem; font-weight:750; }
+    .payment-back { display:flex; width:fit-content; margin:14px 0 0 auto; }
     @media(max-width:760px) { .payment-summary { grid-template-columns:repeat(2,minmax(0,1fr)); } }
     @media(max-width:520px) { .payment-history { width:calc(100% - 32px); padding-top:20px; } .payment-header { padding:21px 19px; border-radius:11px; } .payment-summary { gap:8px; } .payment-summary-item { padding:13px; } }
 </style>
@@ -80,6 +81,7 @@
             </table>
         </div>
     </section>
+    <a class="btn btn-outline-success payment-back" href="{% url 'student_details' %}?selected={{ student.student_id }}"><i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i>Back to students</a>
 </main>
 {% endblock %}
 
