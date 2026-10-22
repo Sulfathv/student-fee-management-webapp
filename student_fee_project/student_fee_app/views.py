@@ -1881,7 +1881,7 @@ def search_students(request):
 
     return JsonResponse(list(students), safe=False)
 
-# Creates, updates, or cancels the global course offer from submitted form data.
+# Creates, updates, or cancels the course offer from submitted form data.
 def update_offer(request):
 
     if request.method == "POST":
@@ -1897,10 +1897,10 @@ def update_offer(request):
                 offer.end_date = None
                 offer.save(update_fields=["is_active", "offer_name", "offer_value", "start_date", "end_date"])
                 record_audit(actor=request.user, action='updated', instance=offer, before=before,
-                             object_label='Global course offer')
-                messages.success(request, "Global offer cancelled and its settings cleared.")
+                             object_label='Course offer')
+                messages.success(request, "Offer cancelled and its settings cleared.")
             else:
-                messages.info(request, "There is no global offer to cancel.")
+                messages.info(request, "There is no offer to cancel.")
             return redirect("course_details")
 
         offer_value = request.POST.get("offer_value", 0)
@@ -1942,7 +1942,7 @@ def update_offer(request):
                 offer.end_date = end_date
                 offer.save()
                 record_audit(actor=request.user, action='updated', instance=offer, before=before,
-                             object_label='Global course offer')
+                             object_label='Course offer')
 
             else:
                 offer = CourseOffer.objects.create(
@@ -1953,11 +1953,11 @@ def update_offer(request):
                     end_date=end_date
                 )
                 record_audit(actor=request.user, action='created', instance=offer,
-                             object_label='Global course offer')
+                             object_label='Course offer')
 
             messages.success(
                 request,
-                "Global offer settings saved successfully."
+                "Offer settings saved successfully."
             )
 
         except ValueError:
