@@ -130,6 +130,7 @@ class Payment(models.Model):
 
 
 class CourseOffer(models.Model):
+    offer_name = models.CharField(max_length=100, default="Global offer")
     offer_value = models.DecimalField(
         max_digits=5,
         decimal_places=2,
@@ -155,7 +156,7 @@ class CourseOffer(models.Model):
         )
 
     def __str__(self):
-        return f"Course Offer: {self.offer_value}%"
+        return f"{self.offer_name}: {self.offer_value}%"
 
     
 

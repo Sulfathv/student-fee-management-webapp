@@ -99,8 +99,8 @@
     <section class="fee-tools" aria-label="Filter payment transactions">
         <form class="fee-filters" method="get" action="{% url 'fee_details' %}">
             <label class="visually-hidden" for="period">Date period</label><select name="period" id="period"><option value="all"{% if selected_period == "all" %} selected{% endif %}>All dates</option><option value="this_month"{% if selected_period == "this_month" %} selected{% endif %}>This month</option><option value="custom_date_range"{% if selected_period == "custom_date_range" %} selected{% endif %}>Custom range</option></select>
-            <label class="visually-hidden" for="start-date">From date</label><input type="date" id="start-date" name="start_date" value="{{ request.GET.start_date|default:'' }}">
-            <label class="visually-hidden" for="end-date">To date</label><input type="date" id="end-date" name="end_date" value="{{ request.GET.end_date|default:'' }}">
+            <div class="fee-date-field" id="custom-start-date"><label class="visually-hidden" for="start-date">From date</label><input type="date" id="start-date" name="start_date" value="{{ request.GET.start_date|default:'' }}"></div>
+            <div class="fee-date-field" id="custom-end-date"><label class="visually-hidden" for="end-date">To date</label><input type="date" id="end-date" name="end_date" value="{{ request.GET.end_date|default:'' }}"></div>
             <button class="fee-filter-button" type="submit">Apply filter</button><a class="fee-reset" href="{% url 'fee_details' %}">Reset</a>
             <label class="fee-filter-search"><span class="visually-hidden">Search student, registration, or course</span><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input type="search" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Search student or course…"></label>
             <input type="hidden" name="type" value="{{ selected_type }}">
@@ -134,137 +134,107 @@
 <!-- Add Payment Modal -->
 
 
-<div class="modal fade"
-     id="addPaymentModal"
-     tabindex="-1"
-     aria-labelledby="addPaymentModalLabel"
-     aria-hidden="true">
+<style>.fee-payment-modal .modal-content{overflow:hidden;border:0;border-radius:16px;box-shadow:0 24px 70px rgb(15 23 42 / 24%)}.fee-payment-modal .modal-header,.fee-payment-modal .modal-footer{padding:18px 22px;border-color:#e5e7eb}.fee-payment-modal .modal-title{color:#1f2937;font-weight:700}.fee-payment-modal .modal-body{padding:22px}.fee-payment-modal .form-label{color:#344158;font-weight:600}.fee-payment-modal .dashboard-suggestion-list{display:grid;gap:4px;max-height:190px;overflow-y:auto;margin-top:6px;padding:5px;border:1px solid #e5e7eb;border-radius:4px;background:#fff}.fee-payment-modal .dashboard-suggestion-list[hidden]{display:none}.fee-payment-modal .dashboard-suggestion{width:100%;padding:9px 10px;border:0;border-radius:6px;background:transparent;color:#1f2937;text-align:left}.fee-payment-modal .dashboard-suggestion:hover{background:#eef2ff}.fee-payment-modal .dashboard-status{min-height:1.25rem;margin:6px 0 0;color:#667085;font-size:.85rem}.fee-payment-modal .dashboard-balance{min-height:0;margin-top:9px;padding:10px 12px;border-left:3px solid #cda451;background:#f3f5ed;color:#24443d;font-size:.94rem;font-weight:650;font-variant-numeric:tabular-nums}</style>
+<div class="fee-payment-modal"><div class="modal fade" id="addPaymentModal" tabindex="-1" aria-labelledby="addPaymentModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="addPaymentModalLabel">Add Payment</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form action="{% url 'addfee' %}" method="post">
+                    {% csrf_token %}
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label for="student_name" class="form-label">Student Name</label>
+                            <input type="search" name="student_name" id="student_name" class="form-control"
+                                   placeholder="Search by student name…" autocomplete="off" spellcheck="false"
+                                   aria-controls="studentSuggestions" aria-expanded="false" required>
+                            <div id="studentSuggestions" class="dashboard-suggestion-list" role="group" aria-label="Student suggestions" hidden></div>
+                            <p id="studentSearchStatus" class="dashboard-status" aria-live="polite"></p>
+                        </div>
 
-    <div class="modal-dialog modal-dialog-centered">
+                        <div class="mb-3">
+                            <label for="course_id" class="form-label">Course</label>
+                            <select name="enrollment_id" id="course_id" class="form-select" required>
+                                <option value="">Select a course</option>
+                            </select>
+                            <p id="courseBalance" class="dashboard-status dashboard-balance" aria-live="polite"></p>
+                        </div>
 
-        <div class="modal-content">
+                        <div class="mb-3">
+                            <label for="payment_date" class="form-label">Payment Date</label>
+                            <input type="date" name="payment_date" id="payment_date" class="form-control" required>
+                        </div>
 
-            <div class="modal-header">
-                <h5 class="modal-title" id="addPaymentModalLabel">
-                    Add Payment
-                </h5>
-
-                <button type="button"
-                        class="btn-close"
-                        data-bs-dismiss="modal">
-                </button>
+                        <div class="mb-0">
+                            <label for="amount" class="form-label">Amount</label>
+                            <input type="number" name="amount" id="amount" class="form-control"
+                                   placeholder="Enter amount…" min="0.01" step="0.01" inputmode="decimal" required>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-success">Save Payment</button>
+                    </div>
+                </form>
             </div>
-
-            <form action="{% url 'addfee' %}" method="POST">
-
-                {% csrf_token %}
-
-                <div class="modal-body">
-
-                    <!-- Student Name -->
-                    <div class="mb-3">
-                        <label for="student_id" class="form-label">
-                            Student Name
-                        </label>
-
-                        <input  type="text"
-                                name="student_name"
-                                id="student_name"
-                                class="form-control"
-                                list="studentList"
-                                placeholder="Type student name"
-                                autocomplete="off"
-                                required>
-                                 <div id="studentSuggestions"
-             style="
-                position: relative;
-                top: 100%;
-                left: 0;
-                right: 0;
-                background: white;
-                border: 1px solid #ddd;
-                border-radius: 5px;
-                max-height: 200px;
-                overflow-y: auto;
-                z-index: 1000;
-                display: none;
-             ">
-
         </div>
-
-
-
-                    </div> 
-                    <select name="enrollment_id" id="course_id" class="form-select" required>
-    <option value="">Select Course</option>
-
-</select>
-
-
-
-                    <!-- Payment Date -->
-                    <div class="mb-3">
-                        <label for="payment_date" class="form-label">
-                            Payment Date
-                        </label>
-
-                        <input type="date"
-                               name="payment_date"
-                               id="payment_date"
-                               class="form-control"
-                               required>
-                    </div>
-
-
-                    <!-- Amount -->
-                    <div class="mb-3">
-                        <label for="amount" class="form-label">
-                            Amount
-                        </label>
-
-                        <input type="number"
-                               name="amount"
-                               id="amount"
-                               class="form-control"
-                               placeholder="Enter amount"
-                               required>
-                    </div>
-
-                </div>
-
-
-                <div class="modal-footer">
-
-                    <button type="button"
-                            class="btn btn-secondary"
-                            data-bs-dismiss="modal">
-                        Cancel
-                    </button>
-
-                    <button type="submit"
-                            class="btn btn-success">
-                        Save Payment
-                    </button>
-
-                </div>
-
-            </form>
-
-        </div>
-
-    </div>
-
-</div>
+    </div></div>
 <script>
+const periodFilter = document.getElementById("period");
+const startDateField = document.getElementById("start-date");
+const endDateField = document.getElementById("end-date");
+const customDateFields = [document.getElementById("custom-start-date"), document.getElementById("custom-end-date")];
+function updateCustomDateFields() {
+    const isCustomRange = periodFilter && periodFilter.value === "custom_date_range";
+    customDateFields.forEach(field => { if (field) field.hidden = !isCustomRange; });
+    if (startDateField) startDateField.required = isCustomRange;
+    if (endDateField) endDateField.required = isCustomRange;
+}
+if (periodFilter) {
+    periodFilter.addEventListener("change", updateCustomDateFields);
+    updateCustomDateFields();
+}
 const studentInput = document.getElementById("student_name");
 const suggestions = document.getElementById("studentSuggestions");
 const courseDropdown = document.getElementById("course_id");
+const courseBalance = document.getElementById("courseBalance");
+const amountInput = document.getElementById("amount");
 const paymentDate = document.getElementById("payment_date");
 const modalElement = document.getElementById("addPaymentModal");
+const formatCurrency = value => "₹" + new Intl.NumberFormat("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+}).format(Number(value) || 0);
+
+function updateSelectedBalance() {
+    const selectedCourse = courseDropdown.selectedOptions[0];
+    if (!selectedCourse || !selectedCourse.value) {
+        courseBalance.textContent = "";
+        amountInput.removeAttribute("max");
+        return;
+    }
+
+    const balance = Number(selectedCourse.dataset.balance || 0);
+    const amount = Number(amountInput.value || 0);
+    courseBalance.textContent = balance > 0
+        ? (amount > 0 && amount <= balance
+            ? "Remaining after this payment: " + formatCurrency(balance - amount)
+            : "Remaining amount: " + formatCurrency(balance))
+        : "This enrollment has no outstanding balance.";
+    if (balance > 0) amountInput.max = balance.toFixed(2);
+    else amountInput.removeAttribute("max");
+}
+
+courseDropdown.addEventListener("change", updateSelectedBalance);
+amountInput.addEventListener("input", updateSelectedBalance);
 
 function loadStudentCourses(name, selectedEnrollmentId = "") {
     if (!courseDropdown) return;
     courseDropdown.innerHTML = '<option value="">Select course</option>';
+    courseBalance.textContent = "";
+    amountInput.removeAttribute("max");
     if (!name || name.length < 2) return;
     fetch("{% url 'get_student_courses' %}?name=" + encodeURIComponent(name))
         .then(response => response.json())
@@ -274,9 +244,11 @@ function loadStudentCourses(name, selectedEnrollmentId = "") {
                 const option = document.createElement("option");
                 option.value = item.enrollment_id;
                 option.textContent = item.course_name;
+                option.dataset.balance = item.balance;
                 if (String(item.enrollment_id) === String(selectedEnrollmentId)) option.selected = true;
                 courseDropdown.appendChild(option);
             });
+            updateSelectedBalance();
         })
         .catch(() => { courseDropdown.innerHTML = '<option value="">Could not load enrollments</option>'; });
 }
@@ -286,23 +258,23 @@ if (studentInput && suggestions) {
     studentInput.addEventListener("input", function () {
         const q = this.value.trim();
         suggestions.innerHTML = "";
-        if (!q) { suggestions.style.display = "none"; return; }
+        if (!q) { suggestions.hidden = true; return; }
         fetch("{% url 'search_students' %}?q=" + encodeURIComponent(q))
             .then(response => response.json())
             .then(data => {
                 data.forEach(student => {
                     const item = document.createElement("button");
                     item.type = "button";
-                    item.className = "list-group-item list-group-item-action";
+                    item.className = "dashboard-suggestion";
                     item.textContent = student.name;
                     item.addEventListener("click", () => {
                         studentInput.value = student.name;
-                        suggestions.style.display = "none";
+                        suggestions.hidden = true;
                         loadStudentCourses(student.name);
                     });
                     suggestions.appendChild(item);
                 });
-                suggestions.style.display = data.length ? "block" : "none";
+                suggestions.hidden = !data.length;
             });
     });
 }
