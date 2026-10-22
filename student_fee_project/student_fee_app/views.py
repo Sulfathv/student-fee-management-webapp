@@ -34,9 +34,11 @@ from django.contrib import messages
 from calendar import monthrange
 from functools import wraps
 
+# Creates a random secret for time-based one-time password authentication.
 def generate_totp_secret():
     return base64.b32encode(secrets.token_bytes(20)).decode("ascii").rstrip("=")
 
+# Generates the six-digit authenticator code valid for the supplied time step.
 def totp_code(secret, timestamp=None):
     timestamp = time.time() if timestamp is None else timestamp
     key = base64.b32decode(secret + "=" * ((8 - len(secret) % 8) % 8), casefold=True)
@@ -46,12 +48,14 @@ def totp_code(secret, timestamp=None):
     value = struct.unpack(">I", digest[offset:offset + 4])[0] & 0x7FFFFFFF
     return f"{value % 1_000_000:06d}"
 
+# Checks whether the supplied authenticator code matches the current or adjacent time step.
 def verify_totp(secret, code, timestamp=None):
     timestamp = time.time() if timestamp is None else timestamp
     if not code or len(code) != 6 or not code.isdigit():
         return False
     return any(hmac.compare_digest(totp_code(secret, timestamp + offset * 30), code) for offset in (-1, 0, 1))
 
+# Promotes the first eligible account to administrator while ensuring only one superuser is established.
 def promote_first_login_to_admin(user):
     User = get_user_model()
     with transaction.atomic():
@@ -61,14 +65,17 @@ def promote_first_login_to_admin(user):
             user.is_superuser = True
             user.save(update_fields=['is_staff', 'is_superuser'])
 
+# Checks whether an administrator still needs to complete first-login profile setup.
 def admin_profile_setup_required(user):
     if not user.is_superuser:
         return False
     setup, _ = AdminProfileSetup.objects.get_or_create(user=user)
     return not setup.completed
+# Applies cache prevention and CSRF-cookie handling to a page view.
 def fresh_page(view_func):
     return never_cache(ensure_csrf_cookie(view_func))
 
+# Routes visitors to the appropriate starting page based on login and account state.
 def entry_view(request):
     if request.user.is_authenticated:
         return redirect('home')
@@ -78,6 +85,7 @@ def entry_view(request):
 
 @ensure_csrf_cookie
 @never_cache
+# Creates the initial administrator account or an administrator-created read-only user account.
 def signup_view(request):
     add_user_page = request.resolver_match.url_name == 'add_user'
     if add_user_page and not request.user.is_superuser:
@@ -137,8 +145,10 @@ def signup_view(request):
     return render(request, 'signup.html', {
         'show_user_type': add_user_page, 'user_type': user_type,
     })
+# Restricts a view to authenticated administrators with write access.
 def write_access_required(view_func):
     @wraps(view_func)
+    # Enforces the write-access check before calling the decorated view.
     def _wrapped(request, *args, **kwargs):
         if not request.user.is_authenticated:
             return redirect('login')
@@ -148,6 +158,7 @@ def write_access_required(view_func):
     return _wrapped
 @ensure_csrf_cookie
 @never_cache
+# Validates identity and password requirements, then updates the account password.
 def password_reset_view(request):
     is_authenticated = request.user.is_authenticated
     if request.method == 'POST':
@@ -186,6 +197,7 @@ def password_reset_view(request):
     })
 @ensure_csrf_cookie
 @never_cache
+# Authenticates a user, verifies optional TOTP, and directs administrators through first-login setup.
 def login_view(request):
     pending_user_id = request.session.get('pending_totp_user_id')
     if request.method == 'GET' and request.GET.get('cancel_totp') == '1':
@@ -240,6 +252,7 @@ def login_view(request):
 @ensure_csrf_cookie
 @never_cache
 @login_required
+# Collects the administrator's permanent profile and credentials after first sign-in.
 def admin_first_login_setup_view(request):
     if not request.user.is_superuser or not request.session.get('needs_admin_first_login_setup'):
         return redirect('home')
@@ -301,6 +314,7 @@ def admin_first_login_setup_view(request):
         'errors': errors,
     })
 @login_required
+# Sets up or disables authenticator-based two-factor authentication for the signed-in user.
 def totp_setup_view(request):
     totp, _ = UserTOTP.objects.get_or_create(
         user=request.user,
@@ -330,6 +344,7 @@ def totp_setup_view(request):
         'errors': errors,
     })
 @login_required
+# Displays and processes the current user account-deletion request.
 def delete_account_view(request):
     if request.method == 'POST':
         user = request.user
@@ -375,6 +390,7 @@ def delete_account_view(request):
 
 
 @login_required
+# Deletes the selected user account after validating administrator credentials and recording an audit entry.
 def delete_user_account(request, user_id):
     if request.method != 'POST':
         return redirect('user_list')
@@ -410,6 +426,7 @@ def delete_user_account(request, user_id):
     return redirect('user_list')
 
 @login_required
+# Ends the current user session and redirects to the login page.
 def logout_view(request):
     if request.method != 'POST':
         return redirect('home')
@@ -417,6 +434,7 @@ def logout_view(request):
     return redirect('login')  # Redirect to the login page after logout
 
 
+# Validates credentials and authenticator code required for protected deletion actions.
 def get_deletion_credentials(request):
     reason = request.POST.get('deletion_reason', '').strip()
     password = request.POST.get('deletion_password', '')
@@ -429,6 +447,7 @@ def get_deletion_credentials(request):
     return reason, True
 
 @login_required
+# Builds the dashboard data and handles dashboard actions such as enrollment and payment updates.
 def home(request):
 
     total_students = Student_details.objects.count()
@@ -650,10 +669,12 @@ def home(request):
             "page_obj": page_obj,
         }
     )
+# Displays the student registration form.
 def add(request):
     return render(request, "add_student.html")
 
 
+# Validates and saves a new student record.
 def addstudent(request):
 
     courses = Course.objects.all()
@@ -854,15 +875,18 @@ def addstudent(request):
             "courses": courses
         }
     )
+# Displays payment entry information for the selected student or enrollment.
 def payment(request):
     return render(request, "payment_form.html")
 
+# Records a down payment or installment after validating the enrollment and amount.
 def addfee(request):
 
     students = Student_details.objects.all()
     courses = Course.objects.all()
 
     if request.method == "POST":
+        # Adds a payment validation error and returns the user to the payment form.
         def reject_payment(message):
             messages.error(request, message)
             return redirect("home")
@@ -959,6 +983,7 @@ def addfee(request):
             "courses": courses
         }
     )
+# Validates and creates a course record.
 def add_course(request):
     if request.method == "POST":
         c_reg = request.POST.get("c_reg")
@@ -983,6 +1008,7 @@ def add_course(request):
 
 
 
+# Updates the selected student record with validated form data.
 def editstudent(request, student_id):
     student = get_object_or_404(
         Student_details,
@@ -1011,6 +1037,7 @@ def editstudent(request, student_id):
     return redirect("student_details")
     
 
+# Updates the selected course record with validated form data.
 def editcourse(request, course_id):
     course = get_object_or_404(Course, course_id=course_id)
 
@@ -1028,6 +1055,7 @@ def editcourse(request, course_id):
     return redirect("course_details")
 
 
+# Deletes a student and handles related records according to the application deletion rules.
 def delete_student(request, student_id):
     if request.method != "POST":
         return redirect("student_details")
@@ -1079,6 +1107,7 @@ def delete_student(request, student_id):
     return redirect("student_details")
 
 
+# Deletes the selected course after handling its related records.
 def delete_course(request, course_id):
     if request.method != "POST":
         return redirect("course_details")
@@ -1103,6 +1132,7 @@ def delete_course(request, course_id):
     return redirect("course_details")
 
 
+# Deletes the selected payment and updates associated fee information.
 def delete_payment(request, payment_id):
     if request.method != "POST":
         return redirect("fee_details")
@@ -1125,31 +1155,37 @@ def delete_payment(request, payment_id):
     return redirect("fee_details")
 
 
+# Lists recorded account and data deletion audit events.
 class DeletionAuditListView(ListView):
     model = DeletionAudit
     template_name = "audit_log.html"
     context_object_name = "audit_entries"
     paginate_by = 25
 
+    # Builds the records shown by this list view, applying the requested filters and ordering.
     def get_queryset(self):
         return DeletionAudit.objects.select_related("actor").all()
 
 
+# Lists user accounts for the administrator interface.
 class UserListView(ListView):
     template_name = 'user_list.html'
     context_object_name = 'users'
     paginate_by = 25
 
+    # Builds the records shown by this list view, applying the requested filters and ordering.
     def get_queryset(self):
         return get_user_model().objects.order_by('-is_superuser', '-is_staff', 'username')
 
 
+# Lists students with search, filters, pagination, and summary context.
 class StudentListView(ListView):
     model = Student_details
     template_name = "student_details.html"
     context_object_name = "students"
     paginate_by = 25
 
+    # Chooses the page size requested by the user, limited to supported options.
     def get_paginate_by(self, queryset):
         requested_rows = self.request.GET.get("rows", str(self.paginate_by))
         if requested_rows == "all":
@@ -1160,6 +1196,7 @@ class StudentListView(ListView):
             requested = self.paginate_by
         return requested if requested in {10, 25, 50, 100, 250} else self.paginate_by
 
+    # Builds the records shown by this list view, applying the requested filters and ordering.
     def get_queryset(self):
         query = self.request.GET.get("q", "").strip()
         division = self.request.GET.get("division", "").strip()
@@ -1176,6 +1213,7 @@ class StudentListView(ListView):
             students = students.filter(division=division)
         return students.order_by("student_id")
 
+    # Adds summary totals, selected filters, and pagination details to the template context.
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         page_students = list(context["students"])
@@ -1329,12 +1367,14 @@ class StudentListView(ListView):
                 query["page"] = page_obj.next_page_number()
                 context["next_page_url"] = "?" + query.urlencode()
         return context
+# Lists courses with search, filters, pagination, and enrollment summaries.
 class CourseListView(ListView):
     model = Course
     template_name = "course_details.html"
     context_object_name = "courses"
     paginate_by = 25
 
+    # Chooses the page size requested by the user, limited to supported options.
     def get_paginate_by(self, queryset):
         requested_rows = self.request.GET.get("rows", str(self.paginate_by))
         if requested_rows == "all":
@@ -1345,6 +1385,7 @@ class CourseListView(ListView):
             rows = self.paginate_by
         return rows if rows in {10, 25, 50, 100, 250} else self.paginate_by
 
+    # Builds the records shown by this list view, applying the requested filters and ordering.
     def get_queryset(self):
         query = self.request.GET.get("q", "").strip()
         division = self.request.GET.get("division", "").strip()
@@ -1366,6 +1407,7 @@ class CourseListView(ListView):
             courses = courses.filter(division=division)
         return courses.order_by("course_id")
 
+    # Adds summary totals, selected filters, and pagination details to the template context.
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         current_offer = CourseOffer.objects.first()
@@ -1407,12 +1449,14 @@ class CourseListView(ListView):
                 query["page"] = page_obj.next_page_number()
                 context["next_page_url"] = "?" + query.urlencode()
         return context
+# Lists fee records with filters, pagination, and collection summaries.
 class FeeListView(ListView):
     model = Payment
     template_name = "fee_details.html"
     context_object_name = "payments"
     paginate_by = 25
 
+    # Chooses the page size requested by the user, limited to supported options.
     def get_paginate_by(self, queryset):
         requested_rows = self.request.GET.get("rows", str(self.paginate_by))
         if requested_rows == "all":
@@ -1423,6 +1467,7 @@ class FeeListView(ListView):
             rows = self.paginate_by
         return rows if rows in {10, 25, 50, 100, 250} else self.paginate_by
 
+    # Builds the records shown by this list view, applying the requested filters and ordering.
     def get_queryset(self):
         query = self.request.GET.get("q", "").strip()
         payment_type = self.request.GET.get("type", "all").strip()
@@ -1449,6 +1494,7 @@ class FeeListView(ListView):
             payments = payments.filter(payment_type__iexact="Installment")
         return payments.order_by("-payment_date", "-id")
 
+    # Adds summary totals, selected filters, and pagination details to the template context.
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         today = date.today()
@@ -1480,11 +1526,13 @@ class FeeListView(ListView):
                 query["page"] = page_obj.next_page_number()
                 context["next_page_url"] = "?" + query.urlencode()
         return context
+# Shows a student payment history and installment schedule.
 class PaymentDetailView(ListView):
     model = Payment
     template_name = "payment_date.html"
     context_object_name = "payments"
 
+    # Builds the records shown by this list view, applying the requested filters and ordering.
     def get_queryset(self):
         student_id = self.kwargs["student_id"]
 
@@ -1510,6 +1558,7 @@ class PaymentDetailView(ListView):
 
         return payments
 
+    # Adds summary totals, selected filters, and pagination details to the template context.
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
 
@@ -1662,6 +1711,7 @@ class PaymentDetailView(ListView):
 
         return context
     
+# Displays student records filtered by a name or phone search.
 def student_details(request):
     query = request.GET.get('q', '').strip()
 
@@ -1680,6 +1730,7 @@ def student_details(request):
     })
 
 
+# Returns a student course enrollments and outstanding balances as JSON.
 def get_student_courses(request):
 
     name = request.GET.get("name", "").strip()
@@ -1703,6 +1754,7 @@ def get_student_courses(request):
         })
 
     return JsonResponse(data, safe=False)
+# Returns matching student names as JSON for autocomplete search.
 def search_students(request):
     query = request.GET.get("q", "").strip()
 
@@ -1712,6 +1764,7 @@ def search_students(request):
 
     return JsonResponse(list(students), safe=False)
 
+# Creates, updates, or cancels the global course offer from submitted form data.
 def update_offer(request):
 
     if request.method == "POST":
