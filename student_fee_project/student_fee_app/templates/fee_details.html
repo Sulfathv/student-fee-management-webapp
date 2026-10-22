@@ -28,6 +28,10 @@
     .fee-tools { padding:12px; border:1px solid var(--fee-line); border-radius:10px; background:white; }
     .fee-filters { display:grid; grid-template-columns:minmax(130px,.8fr) minmax(135px,1fr) minmax(135px,1fr) auto auto minmax(210px,1.4fr); align-items:center; gap:8px; }
     .fee-filters select,.fee-filters input { min-height:36px; border:1px solid #dfe6e1; border-radius:6px; background:#fbfcfa; color:#53615c; padding:6px 9px; font-size:.72rem; }
+    .fee-date-field { display:grid; min-width:0; gap:4px; }
+    .fee-date-field label { color:#65736d; font-size:.64rem; font-weight:700; }
+    .fee-date-field input { width:100%; }
+    .fee-date-field[hidden] { display:none; }
     .fee-filter-button,.fee-reset { min-height:36px; padding:7px 12px; border:0; border-radius:6px; background:var(--fee-green); color:#fff; font-size:.72rem; font-weight:700; text-decoration:none; white-space:nowrap; }
     .fee-reset { display:inline-flex; align-items:center; border:1px solid #dfe6e1; background:white; color:#67736f; }
     .fee-filter-button:hover { background:#066451; color:white; }
@@ -99,16 +103,16 @@
     <section class="fee-tools" aria-label="Filter payment transactions">
         <form class="fee-filters" method="get" action="{% url 'fee_details' %}">
             <label class="visually-hidden" for="period">Date period</label><select name="period" id="period"><option value="all"{% if selected_period == "all" %} selected{% endif %}>All dates</option><option value="this_month"{% if selected_period == "this_month" %} selected{% endif %}>This month</option><option value="custom_date_range"{% if selected_period == "custom_date_range" %} selected{% endif %}>Custom range</option></select>
-            <div class="fee-date-field" id="custom-start-date"><label class="visually-hidden" for="start-date">From date</label><input type="date" id="start-date" name="start_date" value="{{ request.GET.start_date|default:'' }}"></div>
-            <div class="fee-date-field" id="custom-end-date"><label class="visually-hidden" for="end-date">To date</label><input type="date" id="end-date" name="end_date" value="{{ request.GET.end_date|default:'' }}"></div>
+            <div class="fee-date-field" id="custom-start-date" hidden><label for="start-date">From date</label><input type="date" id="start-date" name="start_date" value="{{ request.GET.start_date|default:'' }}"></div>
+            <div class="fee-date-field" id="custom-end-date" hidden><label for="end-date">To date</label><input type="date" id="end-date" name="end_date" value="{{ request.GET.end_date|default:'' }}"></div>
             <button class="fee-filter-button" type="submit">Apply filter</button><a class="fee-reset" href="{% url 'fee_details' %}">Reset</a>
             <label class="fee-filter-search"><span class="visually-hidden">Search student, registration, or course</span><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input type="search" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Search student or course…"></label>
             <input type="hidden" name="type" value="{{ selected_type }}">
         </form>
         <nav class="fee-chips" aria-label="Payment type filters">
-            <a class="fee-chip{% if selected_type == 'all' %} active{% endif %}" href="?type=all&amp;period={{ selected_period }}&amp;q={{ request.GET.q|urlencode }}">All transactions <span>{{ filter_counts.all }}</span></a>
-            <a class="fee-chip{% if selected_type == 'down_payment' %} active{% endif %}" href="?type=down_payment&amp;period={{ selected_period }}&amp;q={{ request.GET.q|urlencode }}">Down payments <span>{{ filter_counts.down_payment }}</span></a>
-            <a class="fee-chip{% if selected_type == 'installment' %} active{% endif %}" href="?type=installment&amp;period={{ selected_period }}&amp;q={{ request.GET.q|urlencode }}">Installments <span>{{ filter_counts.installment }}</span></a>
+            <a class="fee-chip{% if selected_type == 'all' %} active{% endif %}" href="?type=all&amp;period={{ selected_period }}&amp;start_date={{ request.GET.start_date|urlencode }}&amp;end_date={{ request.GET.end_date|urlencode }}&amp;q={{ request.GET.q|urlencode }}">All transactions <span>{{ filter_counts.all }}</span></a>
+            <a class="fee-chip{% if selected_type == 'down_payment' %} active{% endif %}" href="?type=down_payment&amp;period={{ selected_period }}&amp;start_date={{ request.GET.start_date|urlencode }}&amp;end_date={{ request.GET.end_date|urlencode }}&amp;q={{ request.GET.q|urlencode }}">Down payments <span>{{ filter_counts.down_payment }}</span></a>
+            <a class="fee-chip{% if selected_type == 'installment' %} active{% endif %}" href="?type=installment&amp;period={{ selected_period }}&amp;start_date={{ request.GET.start_date|urlencode }}&amp;end_date={{ request.GET.end_date|urlencode }}&amp;q={{ request.GET.q|urlencode }}">Installments <span>{{ filter_counts.installment }}</span></a>
         </nav>
     </section>
     <section class="fee-table-panel" aria-label="Payment transaction list">
@@ -191,10 +195,18 @@ function updateCustomDateFields() {
     customDateFields.forEach(field => { if (field) field.hidden = !isCustomRange; });
     if (startDateField) startDateField.required = isCustomRange;
     if (endDateField) endDateField.required = isCustomRange;
+    if (startDateField && endDateField) {
+        endDateField.min = startDateField.value;
+        startDateField.max = endDateField.value;
+    }
 }
 if (periodFilter) {
     periodFilter.addEventListener("change", updateCustomDateFields);
     updateCustomDateFields();
+}
+if (startDateField && endDateField) {
+    startDateField.addEventListener("change", updateCustomDateFields);
+    endDateField.addEventListener("change", updateCustomDateFields);
 }
 const studentInput = document.getElementById("student_name");
 const suggestions = document.getElementById("studentSuggestions");

@@ -1,8 +1,8 @@
-1.	Set custom date UI filter
-2.	Create confirmation pop up in cancel offer
+1.	Set custom date UI filter   ->  completed
+2.	Create confirmation pop up in cancel offer   ->  completed
 3.	Create back button payment details page -> completed
 4.	Adding login and log out to audit trail and fix the view snapshot UI   ->  completed
-5   change student name click in to row click in students page 
+5   change student name click in to row click in students page   ->  completed
 6.	Remove add user from profile model   ->  completed
 7    totp should be hidden ones it is completed  ->  completed
 8.	Audit trail should be only visible to administraror  ->  completed
