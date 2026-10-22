@@ -125,7 +125,7 @@
                     <td><span class="fee-plan">{{ payment.payment_type }}{% if payment.installment_number %} · Installment {{ payment.installment_number }}{% endif %}</span></td>
                     <td>{{ payment.payment_date|date:"d M Y" }}</td>
                     <td class="fee-money fee-money--clear">₹{{ payment.payment_amount|floatformat:2 }}</td>
-                    <td>{% if payment.enrollment %}<a class="fee-action" href="{% url 'payment_details' payment.enrollment.student.student_id %}">View student ledger</a>{% else %}—{% endif %}</td>
+                    <td>{% if payment.enrollment %}<a class="fee-action" href="{% url 'payment_details' payment.enrollment.student.student_id %}?next={{ request.get_full_path|urlencode }}">View student ledger</a>{% else %}—{% endif %}</td>
                     {% if request.user.is_superuser %}<td><form method="post" action="{% url 'delete_payment' payment.pk %}" onsubmit="return confirm('Delete this payment transaction of ₹{{ payment.payment_amount|floatformat:2 }}? This cannot be undone.');">{% csrf_token %}<button class="fee-action" type="submit" aria-label="Delete payment transaction" title="Delete payment transaction"><i class="fa-solid fa-trash" aria-hidden="true"></i></button></form></td>{% endif %}
                 </tr>{% empty %}<tr><td class="fee-empty" colspan="{% if request.user.is_superuser %}7{% else %}6{% endif %}"><strong>No fee transactions found</strong>Record a payment or adjust the date and search filters.</td></tr>{% endfor %}
             </tbody></table>

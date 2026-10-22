@@ -20,8 +20,10 @@ from django.db import transaction
 from django.db.models.aggregates import Max, Sum
 from django.db.models.expressions import OuterRef, Subquery
 from django.forms import models
-from django.shortcuts import redirect, render,get_object_or_404
+from django.shortcuts import redirect, render, get_object_or_404
+from django.urls import reverse
 from django.http import HttpResponse, HttpResponseForbidden, JsonResponse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.template import context
 from .models import Course, Payment, Student_details, Fee, Enrollment, CourseOffer, UserTOTP, AuditEvent, AdminProfileSetup
 from .audit import record_audit, snapshot
@@ -1667,6 +1669,15 @@ class PaymentDetailView(ListView):
     # Adds summary totals, selected filters, and pagination details to the template context.
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+
+        return_to = self.request.GET.get("next", "")
+        if not url_has_allowed_host_and_scheme(
+            return_to,
+            allowed_hosts={self.request.get_host()},
+            require_https=self.request.is_secure(),
+        ):
+            return_to = f"{reverse('student_details')}?selected={self.kwargs['student_id']}"
+        context["return_to"] = return_to
 
         student_id = self.kwargs["student_id"]
 
