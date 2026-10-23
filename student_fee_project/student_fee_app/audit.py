@@ -41,10 +41,14 @@ def record_audit(
             except (TypeError, ValueError):
                 object_label = ""
             object_label = object_label or f"{object_type} #{object_id or 'new'}"
-        if after is None and action != "deleted":
+        if action == "deleted" and before is None:
+            before = snapshot(instance)
+        elif action in {"created", "updated"} and after is None:
             after = snapshot(instance)
 
-    if action in {"created", "deleted"}:
+    if action in {"login", "login_failed", "logout", "security"}:
+        changes = {}
+    elif action in {"created", "deleted"}:
         changes = {"after" if action == "created" else "before": after if action == "created" else before}
     elif before is not None or after is not None:
         changes = {"before": before or {}, "after": after or {}}

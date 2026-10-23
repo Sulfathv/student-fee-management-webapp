@@ -684,6 +684,7 @@ def add(request):
 
 
 # Validates and saves a new student record.
+@transaction.atomic
 def addstudent(request):
 
     courses = Course.objects.all()
