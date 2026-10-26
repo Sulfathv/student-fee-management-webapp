@@ -1382,7 +1382,13 @@ class StudentListView(ListView):
             student.display_installment = f"{paid_installment_count}/{installment_count}"
             student.joining_date = enrollment.enrollment_date if enrollment else None
             student.display_course = enrollment.course if enrollment else student.course_id
-            student.display_division = (enrollment.division if enrollment else student.division) or ""
+            division = (enrollment.division if enrollment else student.division) or ""
+            student.display_division = {
+                "A": "Accounting",
+                "B": "Software",
+                "C": "Multimedia",
+                "D": "CAD",
+            }.get(division.strip().upper(), division)
             nearest_upcoming = min((fee.due_date for fee in upcoming_rows), default=None)
             days_to_next_due = (nearest_upcoming - today).days if nearest_upcoming else None
             if balance <= 0:

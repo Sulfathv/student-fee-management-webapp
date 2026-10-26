@@ -121,10 +121,10 @@
                         <label for="division">Division</label>
                         <select class="form-select" name="division" id="division" required>
                             <option value="">Select division</option>
-                            <option value="A">Accounting</option>
-                            <option value="B">Software</option>
-                            <option value="C">Multimedia</option>
-                            <option value="D">CAD</option>
+                            <option value="Accounting">Accounting</option>
+                            <option value="Software">Software</option>
+                            <option value="Multimedia">Multimedia</option>
+                            <option value="CAD">CAD</option>
                         </select>
                     </div>
                     <div class="enrollment-field">
@@ -234,7 +234,13 @@
         courseFee.value = selected.dataset.fee || "";
         duration.value = selected.dataset.duration || "";
         installment.value = selected.dataset.duration || "";
-        division.value = selected.dataset.division || "";
+        const storedDivision = (selected.dataset.division || "").trim();
+        const divisionNames = { A: "Accounting", B: "Software", C: "Multimedia", D: "CAD" };
+        const divisionName = divisionNames[storedDivision.toUpperCase()] || storedDivision;
+        const matchingDivision = Array.from(division.options).find((option) =>
+            option.value.toLocaleLowerCase() === divisionName.toLocaleLowerCase()
+        );
+        division.value = matchingDivision ? matchingDivision.value : "";
         document.getElementById("summaryCourse").textContent = selected.value + " · " + (installment.value || "0") + " monthly installments";
         courseHelp.textContent = "Course fee and schedule loaded.";
         courseHelp.classList.remove("enrollment-help--error");
