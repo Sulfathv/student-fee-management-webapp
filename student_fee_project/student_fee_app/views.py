@@ -1546,7 +1546,9 @@ class CourseListView(ListView):
             "offer_start_date": current_offer.start_date if current_offer else None,
             "offer_end_date": current_offer.end_date if current_offer else None,
             "offer_name": current_offer.offer_name if current_offer else "",
-            "divisions": Course.objects.exclude(division__isnull=True).exclude(division="").values_list("division", flat=True).distinct().order_by("division"),
+            "divisions": sorted(set(
+                Course.objects.exclude(division__isnull=True).exclude(division="").values_list("division", flat=True)
+            ) | {"Hardware & Networking", "Non-IT"}, key=str.casefold),
             "course_count": Course.objects.count(),
             "total_enrollments": total_enrollments,
             "preview_course": page_courses[0] if page_courses else None,
