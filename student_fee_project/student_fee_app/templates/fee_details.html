@@ -121,7 +121,7 @@
             <table class="fee-table"><thead><tr><th>Student</th><th>Course &amp; division</th><th>Payment type</th><th>Payment date</th><th>Amount received</th><th>Details</th>{% if request.user.is_superuser %}<th>Actions</th>{% endif %}</tr></thead><tbody>
                 {% for payment in payments %}<tr>
                     <td>{% if payment.enrollment %}<div class="fee-student"><span class="fee-avatar" aria-hidden="true">{{ payment.enrollment.student.name|slice:":1"|upper }}</span><div><span>{{ payment.enrollment.student.name }}</span><small>{{ payment.enrollment.student.student_reg|default:"Registration not recorded" }}</small></div></div>{% else %}Unlinked payment{% endif %}</td>
-                    <td class="fee-program">{% if payment.enrollment %}{{ payment.enrollment.course.course_name|default:"Course not recorded" }}<small>{{ payment.enrollment.division|default:"Division not recorded" }}</small>{% else %}—{% endif %}</td>
+                    <td class="fee-program">{% if payment.enrollment %}{{ payment.enrollment.course.course_name|default:"Course not recorded" }}<small>{% with division=payment.enrollment.division|upper %}{% if division == "A" %}Accounting{% elif division == "B" %}Software{% elif division == "C" %}Multimedia{% elif division == "D" %}CAD{% elif division %}{{ payment.enrollment.division }}{% else %}Division not recorded{% endif %}{% endwith %}</small>{% else %}—{% endif %}</td>
                     <td><span class="fee-plan">{{ payment.payment_type }}{% if payment.installment_number %} · Installment {{ payment.installment_number }}{% endif %}</span></td>
                     <td>{{ payment.payment_date|date:"d M Y" }}</td>
                     <td class="fee-money fee-money--clear">₹{{ payment.payment_amount|floatformat:2 }}</td>
@@ -255,7 +255,7 @@ function loadStudentCourses(name, selectedEnrollmentId = "") {
             data.forEach(item => {
                 const option = document.createElement("option");
                 option.value = item.enrollment_id;
-                option.textContent = item.course_name;
+                option.textContent = item.division ? `${item.course_name} · ${item.division}` : item.course_name;
                 option.dataset.balance = item.balance;
                 if (String(item.enrollment_id) === String(selectedEnrollmentId)) option.selected = true;
                 courseDropdown.appendChild(option);

@@ -1876,6 +1876,12 @@ def get_student_courses(request):
         data.append({
             "enrollment_id": enrollment.id,
             "course_name": enrollment.course.course_name,
+            "division": {
+                "A": "Accounting",
+                "B": "Software",
+                "C": "Multimedia",
+                "D": "CAD",
+            }.get((enrollment.division or "").strip().upper(), enrollment.division or ""),
             "balance": str(balance),
         })
 
