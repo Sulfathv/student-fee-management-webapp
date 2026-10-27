@@ -255,7 +255,7 @@ function loadStudentCourses(name, selectedEnrollmentId = "") {
             data.forEach(item => {
                 const option = document.createElement("option");
                 option.value = item.enrollment_id;
-                option.textContent = item.division ? `${item.course_name} · ${item.division}` : item.course_name;
+                option.textContent = item.course_name;
                 option.dataset.balance = item.balance;
                 if (String(item.enrollment_id) === String(selectedEnrollmentId)) option.selected = true;
                 courseDropdown.appendChild(option);

@@ -317,11 +317,11 @@
                             </div>
                             <div class="mb-3">
                                 <label class="form-label" for="student-division-{{ student.student_id }}">Division</label>
-                                <input class="form-control" id="student-division-{{ student.student_id }}" type="text" name="division" value="{{ student.division }}">
+                                <select class="form-select" id="student-division-{{ student.student_id }}" name="division" required>{% for division_name in divisions %}<option value="{{ division_name }}"{% if student.display_division == division_name %} selected{% endif %}>{{ division_name }}</option>{% endfor %}</select>
                             </div>
                             <div>
                                 <label class="form-label" for="student-course-{{ student.student_id }}">Course</label>
-                                <input class="form-control" id="student-course-{{ student.student_id }}" type="text" value="{{ student.course_id.course_name|default:'—' }}" readonly>
+                                <input class="form-control" id="student-course-{{ student.student_id }}" type="text" value="{{ student.display_course.course_name|default:'—' }}" readonly>
                             </div>
                         </div>
                         <div class="modal-footer">

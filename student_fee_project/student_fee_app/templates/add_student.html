@@ -121,17 +121,14 @@
                         <label for="division">Division</label>
                         <select class="form-select" name="division" id="division" required>
                             <option value="">Select division</option>
-                            <option value="Accounting">Accounting</option>
-                            <option value="Software">Software</option>
-                            <option value="Multimedia">Multimedia</option>
-                            <option value="CAD">CAD</option>
+                            {% for division_name in divisions %}<option value="{{ division_name }}">{{ division_name }}</option>{% endfor %}
                         </select>
                     </div>
                     <div class="enrollment-field">
                         <label for="installment">Installments</label>
-                        <input class="form-control" type="number" name="installment" id="installment" readonly aria-describedby="installmentHelp">
+                        <input class="form-control" type="number" name="installment" id="installment" min="1" step="1" required aria-describedby="installmentHelp">
                         <input type="hidden" name="duration" id="duration">
-                        <span class="enrollment-help" id="installmentHelp">Set by the course duration.</span>
+                    <span class="enrollment-help" id="installmentHelp">Defaults to the course duration; you can change it.</span>
                     </div>
                     <div class="enrollment-field">
                         <label for="course_fee">Course fee</label>
@@ -249,6 +246,7 @@
 
     courseInput.addEventListener("input", syncCourse);
     downPayment.addEventListener("input", updateSummary);
+    installment.addEventListener("input", updateSummary);
     document.getElementById("enrollmentForm").addEventListener("submit", (event) => {
         if (!courseId.value) {
             event.preventDefault();

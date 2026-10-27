@@ -37,6 +37,26 @@ from django.contrib import messages
 from calendar import monthrange
 from functools import wraps
 
+DIVISION_CODE_NAMES = {
+    "A": "Accounting",
+    "B": "Software",
+    "C": "Multimedia",
+    "D": "CAD",
+}
+
+
+def display_division(value):
+    value = (value or "").strip()
+    return DIVISION_CODE_NAMES.get(value.upper(), value)
+
+
+def available_divisions():
+    values = set(Course.objects.exclude(division__isnull=True).exclude(division="").values_list("division", flat=True))
+    values.update(Enrollment.objects.exclude(division="").values_list("division", flat=True))
+    values.update(Student_details.objects.exclude(division__isnull=True).exclude(division="").values_list("division", flat=True))
+    values.update({"Accounting", "Software", "Multimedia", "CAD", "Hardware & Networking", "Non-IT"})
+    return sorted({display_division(value) for value in values}, key=str.casefold)
+
 # Creates a random secret for time-based one-time password authentication.
 def generate_totp_secret():
     return base64.b32encode(secrets.token_bytes(20)).decode("ascii").rstrip("=")
@@ -714,7 +734,7 @@ def addstudent(request):
         name = request.POST.get("name")
         phone = request.POST.get("phone")
         course_id = request.POST.get("course_id")
-        division = request.POST.get("division")
+        division = display_division(request.POST.get("division"))
 
         down_payment = Decimal(
             request.POST.get("down_payment") or "0"
@@ -750,7 +770,14 @@ def addstudent(request):
         # INSTALLMENT COUNT
         # ---------------------------------
 
-        installment = course.duration
+        try:
+            installment = int(request.POST.get("installment") or course.duration)
+        except (TypeError, ValueError):
+            messages.error(request, "Enter a valid installment count.")
+            return redirect("addstudent")
+        if installment < 1:
+            messages.error(request, "Installments must be at least 1.")
+            return redirect("addstudent")
 
         # ---------------------------------
         # BALANCE AFTER DOWN PAYMENT
@@ -883,13 +910,15 @@ def addstudent(request):
             record_audit(actor=request.user, action='created', instance=down_payment_record,
                          object_label=f"{student.name} · down payment")
 
+        messages.success(request, f"Student {student.name} added successfully.")
         return redirect("home")
 
     return render(
         request,
         "add_student.html",
         {
-            "courses": courses
+            "courses": courses,
+            "divisions": available_divisions(),
         }
     )
 # Displays payment entry information for the selected student or enrollment.
@@ -999,7 +1028,10 @@ def addfee(request):
             student.save(update_fields=["remaining_amount", "status"])
             record_audit(actor=request.user, action='updated', instance=student, before=student_before)
 
-        messages.success(request, f"Payment of ₹{amount:.2f} was recorded.")
+        messages.success(
+            request,
+            f"Payment of ₹{amount:.2f} from {enrollment.student.name} for {enrollment.course.course_name} was recorded successfully."
+        )
         return redirect("fee_details")
 
     return render(
@@ -1029,7 +1061,7 @@ def add_course(request):
             division=division
         )
         record_audit(actor=request.user, action='created', instance=course)
-
+        messages.success(request, f"Course {course.course_name} added successfully.")
         return redirect("course_details")
 
     return render(request, "add_course.html")
@@ -1048,7 +1080,7 @@ def editstudent(request, student_id):
         student.student_reg=request.POST.get("student_reg")
         student.name = request.POST.get("name")
         student.phone = request.POST.get("phone")
-        student.division = request.POST.get("division")
+        student.division = display_division(request.POST.get("division"))
 
         course_id = request.POST.get("course_id")
 
@@ -1058,10 +1090,12 @@ def editstudent(request, student_id):
             )
 
         student.save()
+        latest_enrollment = Enrollment.objects.filter(student=student).order_by("-enrollment_date", "-id").first()
+        if latest_enrollment:
+            latest_enrollment.division = student.division
+            latest_enrollment.save(update_fields=["division"])
         record_audit(actor=request.user, action='updated', instance=student, before=before)
-
-        print("UPDATED PHONE:", student.phone)
-
+        messages.success(request, f"Student {student.name} updated successfully.")
         return redirect("student_details")
 
     return redirect("student_details")
@@ -1081,6 +1115,7 @@ def editcourse(request, course_id):
 
         course.save()
         record_audit(actor=request.user, action='updated', instance=course, before=before)
+        messages.success(request, f"Course {course.course_name} updated successfully.")
 
         return redirect("course_details")
 
@@ -1382,13 +1417,12 @@ class StudentListView(ListView):
             student.display_installment = f"{paid_installment_count}/{installment_count}"
             student.joining_date = enrollment.enrollment_date if enrollment else None
             student.display_course = enrollment.course if enrollment else student.course_id
-            division = (enrollment.division if enrollment else student.division) or ""
-            student.display_division = {
-                "A": "Accounting",
-                "B": "Software",
-                "C": "Multimedia",
-                "D": "CAD",
-            }.get(division.strip().upper(), division)
+            division = (
+                (enrollment.division if enrollment else "")
+                or student.division
+                or (enrollment.course.division if enrollment else student.course_id.division if student.course_id else "")
+            )
+            student.display_division = display_division(division)
             nearest_upcoming = min((fee.due_date for fee in upcoming_rows), default=None)
             days_to_next_due = (nearest_upcoming - today).days if nearest_upcoming else None
             if balance <= 0:
@@ -1461,6 +1495,7 @@ class StudentListView(ListView):
         page_obj = context.get("page_obj")
         context.update({
             "students": page_students,
+            "divisions": available_divisions(),
             "selected_detail": selected_detail,
             "total_students_count": total_students,
             "enrolled_students_count": enrolled_students,
