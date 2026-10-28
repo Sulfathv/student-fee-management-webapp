@@ -1,4 +1,5 @@
 from django.contrib.auth import authenticate, login, logout, get_user_model, update_session_auth_hash
+from django.conf import settings
 from django.contrib.auth.models import Group
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.csrf import ensure_csrf_cookie
@@ -95,8 +96,34 @@ def admin_profile_setup_required(user):
 def fresh_page(view_func):
     return never_cache(ensure_csrf_cookie(view_func))
 
+# Recreates the settings-based bootstrap administrator whenever no administrator exists.
+def ensure_initial_admin():
+    User = get_user_model()
+    if User.objects.filter(is_superuser=True).exists():
+        return
+
+    username = getattr(settings, "INITIAL_ADMIN_USERNAME", "").strip()
+    password = getattr(settings, "INITIAL_ADMIN_PASSWORD", "")
+    if not username or not password:
+        return
+
+    try:
+        with transaction.atomic():
+            if User.objects.filter(is_superuser=True).exists():
+                return
+            user = User(username=username, is_staff=True, is_superuser=True, is_active=True)
+            user.set_password(password)
+            user.save()
+            AdminProfileSetup.objects.get_or_create(user=user, defaults={"completed": False})
+            record_audit(actor=user, action="created", instance=user)
+    except IntegrityError:
+        # A parallel request may have created the initial administrator already.
+        if not User.objects.filter(is_superuser=True).exists():
+            raise
+
 # Routes visitors to the appropriate starting page based on login and account state.
 def entry_view(request):
+    ensure_initial_admin()
     if request.user.is_authenticated:
         return redirect('home')
     return redirect('login')
@@ -110,6 +137,8 @@ def signup_view(request):
         return redirect('home' if request.user.is_authenticated else 'login')
     if request.user.is_authenticated and not request.user.is_superuser and not add_user_page:
         return redirect('home')
+    if not add_user_page:
+        ensure_initial_admin()
     User = get_user_model()
     if not add_user_page and User.objects.exists():
         return redirect('home' if request.user.is_authenticated else 'login')
@@ -221,6 +250,7 @@ def password_reset_view(request):
 @never_cache
 # Authenticates a user, verifies optional TOTP, and directs administrators through first-login setup.
 def login_view(request):
+    ensure_initial_admin()
     pending_user_id = request.session.get('pending_totp_user_id')
     if request.method == 'GET' and request.GET.get('cancel_totp') == '1':
         request.session.pop('pending_totp_user_id', None)
