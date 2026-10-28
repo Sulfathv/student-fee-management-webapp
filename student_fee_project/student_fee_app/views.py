@@ -78,27 +78,6 @@ def verify_totp(secret, code, timestamp=None):
         return False
     return any(hmac.compare_digest(totp_code(secret, timestamp + offset * 30), code) for offset in (-1, 0, 1))
 
-# Promotes the first eligible account to administrator while ensuring only one superuser is established.
-def promote_first_login_to_admin(user):
-    User = get_user_model()
-    with transaction.atomic():
-        if not User.objects.select_for_update().filter(is_superuser=True).exists():
-            demoted_users = list(User.objects.select_for_update().exclude(pk=user.pk).filter(
-                Q(is_staff=True) | Q(is_superuser=True)
-            ))
-            prior_states = {other.pk: snapshot(other) for other in demoted_users}
-            user_before = snapshot(user)
-            User.objects.exclude(pk=user.pk).update(is_staff=False, is_superuser=False)
-            for other in demoted_users:
-                other.refresh_from_db()
-                record_audit(actor=user, action='updated', instance=other,
-                             before=prior_states[other.pk], object_label=f"Administrator role for {other.get_username()}")
-            user.is_staff = True
-            user.is_superuser = True
-            user.save(update_fields=['is_staff', 'is_superuser'])
-            record_audit(actor=user, action='updated', instance=user, before=user_before,
-                         object_label=f"Administrator role for {user.get_username()}")
-
 # Checks whether an administrator still needs to complete first-login profile setup.
 def admin_profile_setup_required(user):
     if not user.is_superuser:
@@ -113,8 +92,6 @@ def fresh_page(view_func):
 def entry_view(request):
     if request.user.is_authenticated:
         return redirect('home')
-    if not get_user_model().objects.exists():
-        return redirect('signup')
     return redirect('login')
 
 @ensure_csrf_cookie
@@ -251,7 +228,6 @@ def login_view(request):
         code = request.POST.get('totp_code', '').strip()
         if user and totp and verify_totp(totp.secret, code):
             request.session.pop('pending_totp_user_id', None)
-            promote_first_login_to_admin(user)
             needs_setup = admin_profile_setup_required(user)
             login(request, user)
             record_audit(actor=user, action='login', instance=user)
@@ -275,7 +251,6 @@ def login_view(request):
             if totp:
                 request.session['pending_totp_user_id'] = user.pk
                 return render(request, 'login.html', {'requires_totp': True, 'username': user.username})
-            promote_first_login_to_admin(user)
             needs_setup = admin_profile_setup_required(user)
             login(request, user)
             record_audit(actor=user, action='login', instance=user)
