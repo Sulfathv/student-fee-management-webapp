@@ -232,8 +232,7 @@
         duration.value = selected.dataset.duration || "";
         installment.value = selected.dataset.duration || "";
         const storedDivision = (selected.dataset.division || "").trim();
-        const divisionNames = { A: "Accounting", B: "Software", C: "Multimedia", D: "CAD" };
-        const divisionName = divisionNames[storedDivision.toUpperCase()] || storedDivision;
+        const divisionName = storedDivision;
         const matchingDivision = Array.from(division.options).find((option) =>
             option.value.toLocaleLowerCase() === divisionName.toLocaleLowerCase()
         );

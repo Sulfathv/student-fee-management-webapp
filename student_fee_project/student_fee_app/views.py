@@ -25,7 +25,7 @@ from django.urls import reverse
 from django.http import HttpResponse, HttpResponseForbidden, JsonResponse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.template import context
-from .models import Course, Payment, Student_details, Fee, Enrollment, CourseOffer, UserTOTP, AuditEvent, AdminProfileSetup
+from .models import Course, Division, Payment, Student_details, Fee, Enrollment, CourseOffer, UserTOTP, AuditEvent, AdminProfileSetup
 from .audit import record_audit, snapshot
 from django .views import View
 from django. views.generic import ListView, DetailView
@@ -37,25 +37,32 @@ from django.contrib import messages
 from calendar import monthrange
 from functools import wraps
 
-DIVISION_CODE_NAMES = {
-    "A": "Accounting",
-    "B": "Software",
-    "C": "Multimedia",
-    "D": "CAD",
-}
-
-
 def display_division(value):
-    value = (value or "").strip()
-    return DIVISION_CODE_NAMES.get(value.upper(), value)
+    return (value or "").strip()
 
 
 def available_divisions():
-    values = set(Course.objects.exclude(division__isnull=True).exclude(division="").values_list("division", flat=True))
-    values.update(Enrollment.objects.exclude(division="").values_list("division", flat=True))
-    values.update(Student_details.objects.exclude(division__isnull=True).exclude(division="").values_list("division", flat=True))
-    values.update({"Accounting", "Software", "Multimedia", "CAD", "Hardware & Networking", "Non-IT"})
-    return sorted({display_division(value) for value in values}, key=str.casefold)
+    return list(Division.objects.order_by("name").values_list("name", flat=True))
+
+
+def add_division(request):
+    if request.method != "POST":
+        return JsonResponse({"error": "Use POST to add a division."}, status=405)
+
+    name = (request.POST.get("name") or "").strip()
+    if not name:
+        return JsonResponse({"error": "Enter a division name."}, status=400)
+    if len(name) > 30:
+        return JsonResponse({"error": "Division names can be at most 30 characters."}, status=400)
+
+    existing = Division.objects.filter(name__iexact=name).first()
+    if existing:
+        return JsonResponse({"name": existing.name, "created": False})
+
+    division, created = Division.objects.get_or_create(name=name)
+    if created:
+        record_audit(actor=request.user, action="created", instance=division)
+    return JsonResponse({"name": division.name, "created": created})
 
 # Creates a random secret for time-based one-time password authentication.
 def generate_totp_secret():
@@ -1024,7 +1031,11 @@ def add_course(request):
         course_name = request.POST.get("course_name")
         duration = request.POST.get("duration")
         course_fee = request.POST.get("course_fee")
-        division = request.POST.get("division")
+        division_name = (request.POST.get("division") or "").strip()
+        division = Division.objects.filter(name__iexact=division_name).first()
+        if division is None:
+            messages.error(request, "Choose a division that exists in the division list.")
+            return redirect("course_details")
 
         
 
@@ -1033,7 +1044,7 @@ def add_course(request):
             course_name=course_name,
             duration=duration,
             course_fee=course_fee,
-            division=division
+            division=division.name
         )
         record_audit(actor=request.user, action='created', instance=course)
         messages.success(request, f"Course {course.course_name} added successfully.")
@@ -1086,7 +1097,12 @@ def editcourse(request, course_id):
         course.course_name = request.POST.get("course_name")
         course.course_fee = request.POST.get("course_fee")
         course.duration = request.POST.get("duration")
-        course.division = request.POST.get("division")
+        division_name = (request.POST.get("division") or "").strip()
+        division = Division.objects.filter(name__iexact=division_name).first()
+        if division is None:
+            messages.error(request, "Choose a division that exists in the division list.")
+            return redirect("course_details")
+        course.division = division.name
 
         course.save()
         record_audit(actor=request.user, action='updated', instance=course, before=before)
@@ -1556,9 +1572,7 @@ class CourseListView(ListView):
             "offer_start_date": current_offer.start_date if current_offer else None,
             "offer_end_date": current_offer.end_date if current_offer else None,
             "offer_name": current_offer.offer_name if current_offer else "",
-            "divisions": sorted(set(
-                Course.objects.exclude(division__isnull=True).exclude(division="").values_list("division", flat=True)
-            ) | {"Hardware & Networking", "Non-IT"}, key=str.casefold),
+            "divisions": available_divisions(),
             "course_count": Course.objects.count(),
             "total_enrollments": total_enrollments,
             "preview_course": page_courses[0] if page_courses else None,
@@ -1886,12 +1900,7 @@ def get_student_courses(request):
         data.append({
             "enrollment_id": enrollment.id,
             "course_name": enrollment.course.course_name,
-            "division": {
-                "A": "Accounting",
-                "B": "Software",
-                "C": "Multimedia",
-                "D": "CAD",
-            }.get((enrollment.division or "").strip().upper(), enrollment.division or ""),
+            "division": enrollment.division,
             "balance": str(balance),
         })
 

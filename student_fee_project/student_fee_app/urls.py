@@ -38,6 +38,7 @@ urlpatterns = [
     path('addstudent/', write_protected(views.addstudent), name='addstudent'),
     path('students/', protected(views.StudentListView.as_view()), name='student_details'),
     path('courses/', protected(views.CourseListView.as_view()), name='course_details'),
+    path('divisions/add/', write_protected(views.add_division), name='add_division'),
     path('payment_form/', write_protected(views.payment), name='payment_form'),
     path('fees/', protected(views.FeeListView.as_view()), name='fee_details'),
     path('payment_details/<int:student_id>/', protected(views.PaymentDetailView.as_view()), name='payment_details'),
