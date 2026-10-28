@@ -125,22 +125,31 @@ document.querySelectorAll("[data-currency]").forEach(element => {
     element.textContent = "₹" + new Intl.NumberFormat("en-IN", {minimumFractionDigits: 2, maximumFractionDigits: 2}).format(Number(element.dataset.currency) || 0);
 });
 const offerField = document.getElementById("offerValue");
-const offerSwitch = document.getElementById("enableOffer");
 const previewFee = document.getElementById("previewFee");
 const previewSavings = document.getElementById("previewSavings");
 const previewRate = document.getElementById("previewRate");
 function refreshOfferPreview() {
     if (!offerField || !previewFee || !previewSavings) return;
     const base = Number(previewFee.dataset.base) || 0;
-    const percent = offerSwitch && offerSwitch.checked ? Math.min(100, Math.max(0, Number(offerField.value) || 0)) : 0;
+    const enteredPercent = offerField.value.trim() ? Number(offerField.value) : 0;
+    const percent = Number.isFinite(enteredPercent) ? Math.min(100, Math.max(0, enteredPercent)) : 0;
     const savings = base * percent / 100;
     const format = value => "₹" + new Intl.NumberFormat("en-IN", {minimumFractionDigits:2, maximumFractionDigits:2}).format(value);
     previewFee.textContent = format(base - savings);
     previewSavings.textContent = format(savings);
     if (previewRate) previewRate.textContent = percent ? percent + "% offer" : "No active offer";
 }
-if (offerField) offerField.addEventListener("input", refreshOfferPreview);
-if (offerSwitch) offerSwitch.addEventListener("change", refreshOfferPreview);
+if (offerField) {
+    offerField.addEventListener("focus", () => {
+        if (offerField.value.trim() === "0") offerField.value = "";
+        refreshOfferPreview();
+    });
+    offerField.addEventListener("input", refreshOfferPreview);
+    offerField.addEventListener("blur", () => {
+        if (!offerField.value.trim()) offerField.value = "0";
+        refreshOfferPreview();
+    });
+}
 refreshOfferPreview();
 const divisionNameField = document.getElementById("newDivisionName");
 const divisionSelect = document.getElementById("newDivision");
