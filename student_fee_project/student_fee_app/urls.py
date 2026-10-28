@@ -7,6 +7,23 @@ protected = lambda view: fresh(login_required(view))
 write_protected = lambda view: fresh(views.write_access_required(view))
 
 urlpatterns = [
+    #   path('', fresh(views.entry_view), name='entry'),
+
+    # # Public signup disabled
+    # # path('signup/', fresh(views.signup_view), name='signup'),
+
+    # # Only logged-in users with write permission can access Add User
+    # path('add-user/', write_protected(views.signup_view), name='add_user'),
+
+    # path('login/', fresh(views.login_view), name='login'),
+    # path(
+    #     'welcome-admin/',
+    #     protected(views.admin_first_login_setup_view),
+    #     name='admin_first_login_setup'
+    # ),
+
+    # # Keep your other existing URLs unchanged
+
     path('', fresh(views.entry_view), name='entry'),
     path('signup/', fresh(views.signup_view), name='signup'),
     path('add-user/', protected(views.signup_view), name='add_user'),

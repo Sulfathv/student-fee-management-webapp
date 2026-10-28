@@ -17,6 +17,11 @@ from pathlib import Path
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+import os
+#initial admin login credential
+INITIAL_ADMIN_USERNAME= os.environ.get("INITIAL_ADMIN_USERNAME","admin")
+INITIAL_ADMIN_PASSWORD= os.environ.get("INITIAL_ADMIN_PASSWORD","admin@123")
+
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
@@ -31,6 +36,7 @@ ALLOWED_HOSTS = []
 
 
 # Application definition
+DEFAULT_AUTO_FIELD='django.db.models.AutoField'
 
 INSTALLED_APPS = [
     'django.contrib.admin',
