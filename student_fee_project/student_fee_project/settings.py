@@ -19,21 +19,19 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 import os
 #initial admin login credential
-INITIAL_ADMIN_USERNAME= os.environ.get("INITIAL_ADMIN_USERNAME","admin")
-INITIAL_ADMIN_PASSWORD= os.environ.get("INITIAL_ADMIN_PASSWORD","admin@123")
+INITIAL_ADMIN_USERNAME= os.environ.get("INITIAL_ADMIN_USERNAME")
+INITIAL_ADMIN_PASSWORD= os.environ.get("INITIAL_ADMIN_PASSWORD")
 
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-4y%_shryvngfn!_d6#%6kukbb%jefatf5m9x@k1m78lp_x7@)t'
-
+SECRET_KEY = os.environ.get('SECRET_KEY')
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.environ.get('DEBUG', 'False') == 'True'
 
-ALLOWED_HOSTS = []
-
+ALLOWED_HOSTS = ['*']
 
 # Application definition
 DEFAULT_AUTO_FIELD='django.db.models.AutoField'
@@ -82,14 +80,19 @@ WSGI_APPLICATION = 'student_fee_project.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
+import os
+
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.mysql',
-        'NAME': 'student',
-        'USER': 'root',
-        'PASSWORD': 'internship1',
-        'HOST': '127.0.0.1',
-        'PORT': '3306',
+        'NAME': os.environ.get('DB_NAME'),
+        'USER': os.environ.get('DB_USER'),
+        'PASSWORD': os.environ.get('DB_PASSWORD'),
+        'HOST': os.environ.get('DB_HOST'),
+        'PORT': os.environ.get('DB_PORT', '3306'),
+        'OPTIONS': {
+            'ssl': {},
+        },
     }
 }
 
